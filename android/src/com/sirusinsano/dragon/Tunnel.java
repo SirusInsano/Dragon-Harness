@@ -44,7 +44,40 @@ final class Tunnel implements Closeable {
                 }catch(IOException done){return;}
             }
         });
-        return token;
+        session=token;return token;
+    }
+    private volatile String session;
+    private HttpURLConnection request(String address)throws Exception{
+        if(listener.isClosed()||session==null||!address.startsWith(url+"dragon/"))throw new IOException();
+        HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection(Proxy.NO_PROXY);
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(6000);
+        c.setReadTimeout(25000);
+        c.setRequestProperty("Cookie","dragon="+session);
+        c.setRequestProperty("Accept-Encoding","identity");
+        return c;
+    }
+    boolean alive(){
+        try{
+            HttpURLConnection c=request(url+"dragon/status");
+            try{return c.getResponseCode()==200;}finally{c.disconnect();}
+        }catch(Exception e){return false;}
+    }
+    void save(String address,android.content.ContentResolver resolver,android.net.Uri target)throws Exception{
+        HttpURLConnection c=request(address);
+        try{
+            long size=c.getContentLengthLong();
+            if(c.getResponseCode()!=200||size<1||size>512L*1024*1024)throw new IOException();
+            try(InputStream in=c.getInputStream();OutputStream out=resolver.openOutputStream(target,"wt")){
+                if(out==null)throw new IOException();
+                byte[] bytes=new byte[65536];long received=0;
+                for(int n;(n=in.read(bytes))!=-1;){
+                    if((received+=n)>size)throw new IOException();
+                    out.write(bytes,0,n);
+                }
+                if(received!=size)throw new EOFException();
+            }
+        }finally{c.disconnect();}
     }
     private void connect(Socket client){
         try(SSLSocket up=(SSLSocket)tls.createSocket()){

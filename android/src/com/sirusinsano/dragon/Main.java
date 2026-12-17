@@ -76,19 +76,165 @@ public final class Main extends Activity {
         }else root.setPadding(dp(16),dp(12),dp(16),dp(12));
         setContentView(root);
         bridge=Bridge.load(prefs);
-        if(bridge==null)pairScreen();else workspace();
+        locked=prefs.getBoolean("biometric",false);
+        if(locked){getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);root.setVisibility(View.INVISIBLE);}
+        getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(networks);
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
     }
-    protected void onResume(){super.onResume();visible=true;if(web!=null)web.onResume();history();check(false);}
-    protected void onPause(){visible=false;if(web!=null)web.onPause();ui.removeCallbacks(refresh);super.onPause();}
-    protected void onDestroy(){epoch++;closeWorkspace();io.shutdownNow();updates.shutdownNow();super.onDestroy();}
+    final Guard guard=new Guard(this);
+    boolean locked,retrying,probing,started;
+    long retryMs=2000;
+    WebView panel;
+    String pendingDownload;
+    final ExecutorService monitor=Executors.newSingleThreadExecutor();
+    final Runnable heartbeat=()->probe();
+    final android.net.ConnectivityManager.NetworkCallback networks=new android.net.ConnectivityManager.NetworkCallback(){
+        public void onAvailable(android.net.Network network){
+            ui.post(()->{if(visible&&!locked){retryMs=2000;nextProbe(1200);}});
+        }
+    };
+    void nextProbe(long ms){
+        ui.removeCallbacks(heartbeat);
+        if(visible&&!locked&&bridge!=null)ui.postDelayed(heartbeat,ms);
+    }
+    void probe(){
+        if(!visible||locked||bridge==null||probing)return;
+        if(retrying){workspace();return;}
+        final Bridge b=bridge;final int gen=epoch;
+        probing=true;
+        monitor.execute(()->{
+            try{
+                JSONObject r=b.call(new JSONObject().put("action","ping"));
+                boolean access=r.optBoolean("full");
+                final Tunnel test=tunnel;
+                boolean intact=test==null||test.alive();
+                ui.post(()->{
+                    probing=false;
+                    if(!visible||locked||gen!=epoch||bridge!=b){nextProbe(5000);return;}
+                    retryMs=2000;
+                    if(full&&web!=null&&(!access||!intact)){workspace();return;}
+                    if(web!=null)status.setText("●  PC");
+                    nextProbe(45000);
+                });
+                Alerts.poll(this);
+            }catch(Exception e){
+                ui.post(()->{
+                    probing=false;
+                    if(gen==epoch&&web!=null)status.setText("Reconectando…");
+                    nextProbe(retryMs);retryMs=Math.min(60000,retryMs*2);
+                });
+            }
+        });
+    }
+    protected void onStart(){
+        super.onStart();
+        if(locked){
+            guard.verify(()->{
+                locked=false;root.setVisibility(View.VISIBLE);
+                if(!started)launch();
+                check(false);
+                nextProbe(800);
+            },()->{if(!isDestroyed())finish();});
+        }else if(!started)launch();
+        if(!locked)check(false);
+    }
+    void launch(){
+        started=true;
+        if(bridge==null)pairScreen();else workspace();
+    }
+    protected void onStop(){
+        if(prefs.getBoolean("biometric",false)){
+            locked=true;
+            root.setVisibility(View.INVISIBLE);
+        }
+        super.onStop();
+    }
+    void protection(){
+        final boolean enable=!prefs.getBoolean("biometric",false);
+        guard.verify(()->{
+            prefs.edit().putBoolean("biometric",enable).apply();
+            if(enable)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else if(bridge!=null)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            say(enable?"Proteção ativada.":"Proteção desativada.");
+        },()->say("Confira a biometria ou o bloqueio de tela do aparelho."));
+    }
+    void enableAlerts(){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},71);return;
+        }
+        Alerts.schedule(this,true);
+        if(!prefs.getBoolean("alerts",false))say("Permita as notificações nas configurações do Android.");
+        else{say("Avisos periódicos ativados.");nextProbe(1500);}
+    }
+    void closePanel(){
+        if(panel==null)return;
+        root.removeView(panel);panel.stopLoading();panel.destroy();panel=null;
+        if(web!=null){web.setVisibility(View.VISIBLE);if(visible)web.onResume();}
+        if(status!=null&&web!=null)status.setText("●  PC");
+    }
+    void showPanel(String section){
+        if(tunnel==null||web==null){say("Libere o app completo no PC para acessar a central.");return;}
+        closePanel();
+        final String origin=tunnel.url+"dragon/";
+        WebView p=new WebView(this);panel=p;
+        p.setBackgroundColor(BG);
+        p.getSettings().setJavaScriptEnabled(true);
+        p.getSettings().setAllowFileAccess(false);
+        p.getSettings().setAllowContentAccess(false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(p,false);
+        p.setWebViewClient(new WebViewClient(){
+            public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+                String dest=r.getUrl().toString();
+                if(r.hasGesture()&&dest.startsWith(origin+"save/"))saveAs(dest,"entrega","application/octet-stream");
+                return true;
+            }
+            public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                String dest=r.getUrl().toString();
+                if(dest.startsWith(origin)||dest.startsWith("data:image/"))return null;
+                return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",null,null);
+            }
+        });
+        p.setDownloadListener((url,ua,disposition,mime,size)->{
+            if(url.startsWith(origin+"save/"))saveAs(url,URLUtil.guessFileName(url,disposition,mime),mime);
+        });
+        web.onPause();web.setVisibility(View.GONE);
+        place(root,p,-1,0,0,1);
+        p.loadUrl(origin+"#"+section);
+    }
+    void saveAs(String url,String filename,String mime){
+        android.net.Uri parsed=android.net.Uri.parse(url);
+        String suggested=parsed.getQueryParameter("name");
+        if(suggested!=null&&suggested.length()<=160&&suggested.matches("[^/\\\\\\p{Cntrl}]+")&&!suggested.startsWith("."))filename=suggested;
+        url=parsed.buildUpon().clearQuery().fragment(null).build().toString();
+        if(tunnel==null||pendingDownload!=null||!url.startsWith(tunnel.url+"dragon/save/")||!url.substring(url.lastIndexOf('/')+1).matches("[a-f0-9-]{36}"))return;
+        pendingDownload=url;
+        try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime==null?"application/octet-stream":mime)
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,filename.replaceAll("[/\\\\\\\\]","_")),73);}
+        catch(Exception ex){pendingDownload=null;say("Selecione um gerenciador de arquivos.");}
+    }
+    void download(android.net.Uri dest){
+        String url=pendingDownload;pendingDownload=null;
+        if(dest==null||!"content".equals(dest.getScheme())||url==null||tunnel==null||!url.startsWith(tunnel.url+"dragon/save/"))return;
+        final Tunnel owner=tunnel;
+        say("Baixando do PC…");
+        updates.execute(()->{
+            try{
+                owner.save(url,getContentResolver(),dest);
+                ui.post(()->say("Arquivo salvo."));
+            }catch(Exception e){ui.post(()->say("Download incompleto. Confira a conexão e tente de novo."));}
+        });
+    }
+    protected void onResume(){super.onResume();visible=true;if(panel!=null)panel.onResume();else if(web!=null)web.onResume();history();nextProbe(4000);}
+    protected void onPause(){visible=false;ui.removeCallbacks(heartbeat);if(panel!=null)panel.onPause();if(web!=null)web.onPause();ui.removeCallbacks(refresh);super.onPause();}
+    protected void onDestroy(){epoch++;guard.cancel();getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(networks);closeWorkspace();monitor.shutdownNow();io.shutdownNow();updates.shutdownNow();super.onDestroy();}
     public void onBackPressed(){back();}
-    void back(){if(web!=null&&web.canGoBack())web.goBack();else if(bridge!=null&&!id.isEmpty())chat("");else finish();}
+    void back(){if(panel!=null)closePanel();else if(web!=null&&web.canGoBack())web.goBack();else if(bridge!=null&&!id.isEmpty())chat("");else finish();}
     Tunnel tunnel;
     WebView web;
     ValueCallback<android.net.Uri[]> chooser;
     boolean full;
     void closeWorkspace(){
+        closePanel();retrying=false;
         if(chooser!=null){chooser.onReceiveValue(null);chooser=null;}
         if(web!=null){
             root.removeView(web);
@@ -102,7 +248,7 @@ public final class Main extends Activity {
     }
     void workspace(){
         id="";header();full=true;
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(!prefs.getBoolean("biometric",false))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         status.setText("Abrindo o Dragon no PC…");
         place(body,logo(62),dp(62),dp(62),26,0);
         place(body,label("Seu espaço de trabalho",25,INK,true),-1,-2,16,0);
@@ -128,12 +274,13 @@ public final class Main extends Activity {
                 });
             }catch(Exception ex){
                 if(attempt!=null)attempt.close();
-                runOnUiThread(()->{if(gen==epoch){unavailable(false);failure(ex);}});
+                runOnUiThread(()->{if(gen==epoch){unavailable(false);if(retryMs<=4000)failure(ex);}});
             }
         });
     }
     void unavailable(boolean lock){
         header();full=true;
+        retrying=!lock;if(retrying){nextProbe(retryMs);retryMs=Math.min(60000,retryMs*2);}
         status.setText(lock?"Celular pareado":"Conexão interrompida");
         place(body,logo(64),dp(64),dp(64),28,0);
         place(body,label(lock?"Libere o Dragon completo":"Reconecte ao PC",25,INK,true),-1,-2,20,0);
@@ -197,6 +344,7 @@ public final class Main extends Activity {
         });
         place(root,w,-1,0,0,1);
         root.requestApplyInsets();
+        retryMs=2000;nextProbe(30000);
         w.loadUrl(url);
     }
     void header(){
@@ -242,11 +390,13 @@ public final class Main extends Activity {
     }
     public void onRequestPermissionsResult(int n,String[] p,int[] r){
         super.onRequestPermissionsResult(n,p,r);
+        if(n==71){if(r.length>0&&r[0]==PackageManager.PERMISSION_GRANTED)enableAlerts();else say("Notificações desativadas.");return;}
         if(n==11&&r.length>0&&r[0]==PackageManager.PERMISSION_GRANTED)scan();
         else say("Use Inserir código se preferir conectar sem câmera.");
     }
     protected void onActivityResult(int n,int result,Intent data){
         super.onActivityResult(n,result,data);
+        if(n==73)download(result==RESULT_OK&&data!=null?data.getData():null);
         if(n==42&&chooser!=null){
             android.net.Uri[] files=WebChromeClient.FileChooserParams.parseResult(result,data);
             if(result==RESULT_OK&&data!=null&&data.getClipData()!=null){
@@ -279,7 +429,7 @@ public final class Main extends Activity {
         });
     }
     void chat(String session){
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(!prefs.getBoolean("biometric",false))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         id=session;cursor=-1;running=false;sending=false;period=5000;model="";activity="";
         prefs.edit().putString("last",id).apply();header();
         status.setText("Conectando ao PC…");
@@ -400,9 +550,16 @@ public final class Main extends Activity {
     }
     void menu(){
         String[] options=bridge==null?new String[]{"Buscar atualizações","Abrir GitHub"}:
-            new String[]{full?"Reconectar ao Dragon":"Abrir Dragon completo","Conversas leves","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
+            new String[]{panel!=null?"Voltar ao chat":"Painel de agentes","Navegador do agente","Arquivos e vídeos",prefs.getBoolean("alerts",false)?"Desativar avisos":"Ativar avisos",prefs.getBoolean("biometric",false)?"Desativar proteção":"Ativar biometria",full?"Reconectar ao Dragon":"Abrir Dragon completo","Conversas leves","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
         new AlertDialog.Builder(this).setTitle("Dragon Harness  "+version).setItems(options,(d,i)->{
             switch(options[i]){
+                case "Voltar ao chat":closePanel();break;
+                case "Painel de agentes":showPanel("agents");break;
+                case "Navegador do agente":showPanel("browser");break;
+                case "Arquivos e vídeos":showPanel("files");break;
+                case "Ativar avisos":enableAlerts();break;
+                case "Desativar avisos":Alerts.schedule(this,false);say("Avisos desativados.");break;
+                case "Ativar biometria":case "Desativar proteção":protection();break;
                 case "Abrir Dragon completo":case "Reconectar ao Dragon":workspace();break;
                 case "Conversas leves":chat("");break;
                 case "Buscar atualizações":check(true);break;
@@ -415,14 +572,14 @@ public final class Main extends Activity {
             }
         }).show();
     }
-    void forget(){closeWorkspace();WebStorage.getInstance().deleteAllData();CookieManager.getInstance().removeAllCookies(null);prefs.edit().remove("port").remove("link").remove("last").apply();bridge=null;draft=request="";pairScreen();}
+    void forget(){Alerts.schedule(this,false);closeWorkspace();WebStorage.getInstance().deleteAllData();CookieManager.getInstance().removeAllCookies(null);prefs.edit().remove("port").remove("link").remove("last").apply();bridge=null;draft=request="";pairScreen();}
     void showVersion(){
         if(badge==null)return;
         badge.setVisibility(available.isEmpty()?View.GONE:View.VISIBLE);
         badge.setText("Instalar atualização  "+available);
     }
     void check(boolean force){
-        if(updating||(!force&&System.currentTimeMillis()-prefs.getLong("checked",0)<6*3600000L&&!UpdateFile.file(this).exists()))return;
+        if(updating)return;
         updating=true;
         if(force)say("Consultando o GitHub…");
         updates.execute(()->{

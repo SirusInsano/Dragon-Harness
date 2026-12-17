@@ -10,6 +10,21 @@ Abra o Dragon Harness no celular e continue os projetos que estão no computador
 
 Telas da interface em português com um projeto de demonstração. A lista de modelos, as ferramentas e os projetos dependem da instalação do PC.
 
+## Central do Dragon no Android
+
+No menu **•••**, abra **Painel de agentes**, **Navegador do agente** ou **Arquivos e vídeos**. Volte ao chat pelo botão Voltar do Android. Para usar essas telas, o computador precisa do módulo atualizado e o celular precisa estar autorizado para acesso completo.
+
+| Agentes | Arquivos |
+| --- | --- |
+| ![Uso do computador e tokens da sessão](docs/panel.png) | ![Prévia de uma imagem de demonstração](docs/panel-files.png) |
+
+- **Agentes** mostra carga do PC, RAM, memória do host e consumo acumulado por agente desde que o host foi aberto. Os preços são estimativas quando há tarifa disponível.
+- **Navegador** mostra uma prévia da aba do agente principal ou de um subagente. Toque em **Acompanhar** para renovar a imagem enquanto a tela estiver aberta. É uma visualização, sem controle remoto do mouse ou do teclado. Páginas de autenticação e abas encerradas podem ficar indisponíveis.
+- **Arquivos** permite visualizar imagens, áudio e vídeos compatíveis, e baixar arquivos da pasta Entregas e das bibliotecas de mídia do Dragon. Tamanho máximo de 512 MB por arquivo. O Android permite escolher onde salvar.
+- **Ativar avisos** habilita notificações de conclusão, falhas e solicitações pendentes. A consulta em segundo plano é periódica, sujeita ao agendamento e à economia de bateria do Android. Não há garantia de entrega imediata.
+- **Ativar biometria** protege a abertura e o retorno ao app. O Android pode oferecer a credencial de bloqueio do aparelho conforme a versão e a configuração. O bloqueio protege a interface. Ele não encerra tarefas do PC nem revoga o pareamento.
+- Se a rede mudar ou o host reiniciar, o app tenta restabelecer a conexão com intervalos progressivos durante o uso. Uma recarga pode descartar rascunhos ainda não enviados.
+
 ## Downloads
 
 | Plataforma | Aplicativo | Código |
@@ -36,7 +51,7 @@ A interface completa requer o módulo do PC com suporte a workspace. O aplicativ
 
 ## Atualizações
 
-O cliente consulta a versão estável mais recente no GitHub ao abrir ou voltar ao aplicativo, com intervalo de seis horas entre consultas bem-sucedidas. A opção **Buscar atualizações** permite verificar antes. Quando encontra uma nova versão, o aplicativo baixa o APK, confere o identificador, a versão e o certificado de assinatura e oferece a instalação. O Android solicita autorização para instalar. Não há instalação silenciosa.
+O cliente consulta a versão estável mais recente no GitHub a cada abertura do aplicativo. Também é possível tocar em **Buscar atualizações** no menu. Quando encontra uma nova versão, o aplicativo baixa o APK, confere o identificador, a versão e o certificado de assinatura e oferece a instalação. O Android solicita autorização para instalar. Não há instalação silenciosa.
 
 ## Privacidade
 
