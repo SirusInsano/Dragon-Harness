@@ -1,0 +1,308 @@
+package com.sirusinsano.dragon;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.view.*;
+import android.widget.*;
+import android.os.*;
+import android.text.*;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import java.util.UUID;
+import java.util.concurrent.*;
+import org.json.*;
+
+public final class Main extends Activity {
+    static final int BG=0xff0d1118,CARD=0xff19222d,MINT=0xff68ecd0,INK=0xffeaf1f6,SUB=0xff9baec3;
+    final ExecutorService io=Executors.newSingleThreadExecutor(),updates=Executors.newSingleThreadExecutor();
+    final Handler ui=new Handler(Looper.getMainLooper());
+    SharedPreferences prefs;
+    LinearLayout root,body;
+    EditText input;
+    ScrollView scroll;
+    TextView status,send,badge,title;
+    Bridge bridge;
+    String id="",draft="",request="",version="",available="",model="",activity="";
+    boolean visible,running,sending,updating,loading;
+    int epoch=0;
+    long cursor=-1,period=5000;
+    final Runnable refresh=()->history();
+    int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
+    GradientDrawable shape(int c,int radius){
+        GradientDrawable g=new GradientDrawable();g.setColor(c);g.setCornerRadius(dp(radius));return g;
+    }
+    TextView label(String s,int size,int c,boolean strong){
+        TextView v=new TextView(this);
+        v.setText(s);v.setTextSize(size);v.setTextColor(c);
+        if(strong)v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setGravity(Gravity.CENTER_VERTICAL);v.setLineSpacing(dp(2),1);
+        return v;
+    }
+    TextView action(String s,boolean filled,View.OnClickListener fn){
+        TextView v=label(s,15,filled?BG:INK,true);
+        v.setGravity(Gravity.CENTER);v.setMinHeight(dp(48));v.setMinWidth(dp(48));
+        v.setPadding(dp(13),0,dp(13),0);v.setBackground(shape(filled?MINT:CARD,16));
+        v.setOnClickListener(fn);v.setFocusable(true);return v;
+    }
+    LinearLayout layout(boolean column){
+        LinearLayout v=new LinearLayout(this);v.setOrientation(column?1:0);
+        if(!column)v.setGravity(Gravity.CENTER_VERTICAL);return v;
+    }
+    void place(LinearLayout p,View v,int w,int h,int space,float weight){
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(w,h,weight);
+        if(p.getOrientation()==1)lp.topMargin=dp(space);else lp.leftMargin=dp(space);
+        p.addView(v,lp);
+    }
+    ImageView logo(int size){
+        ImageView v=new ImageView(this);v.setImageResource(R.drawable.dragon);
+        v.setMinimumWidth(dp(size));v.setMinimumHeight(dp(size));return v;
+    }
+    void say(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
+    protected void onCreate(Bundle saved){
+        super.onCreate(saved);
+        prefs=getSharedPreferences("private",MODE_PRIVATE);
+        try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
+        root=layout(true);root.setBackgroundColor(BG);
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((view,in)->{
+                Insets i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                view.setPadding(i.left+dp(16),i.top+dp(12),i.right+dp(16),i.bottom+dp(12));return in;
+            });
+        }else root.setPadding(dp(16),dp(12),dp(16),dp(12));
+        setContentView(root);
+        bridge=Bridge.load(prefs);
+        if(bridge==null)pairScreen();else chat(prefs.getString("last",""));
+        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
+    }
+    protected void onResume(){super.onResume();visible=true;history();check(false);}
+    protected void onPause(){visible=false;ui.removeCallbacks(refresh);super.onPause();}
+    protected void onDestroy(){epoch++;io.shutdownNow();updates.shutdownNow();super.onDestroy();}
+    public void onBackPressed(){back();}
+    void back(){if(bridge!=null&&!id.isEmpty())chat("");else finish();}
+    void header(){
+        epoch++;loading=false;ui.removeCallbacks(refresh);root.removeAllViews();
+        LinearLayout row=layout(false);
+        place(row,logo(39),dp(39),dp(39),0,0);
+        LinearLayout text=layout(true);
+        title=label("Dragon Harness",19,INK,true);
+        status=label("PC  ·  Rede privada",12,MINT,false);status.setSingleLine(true);
+        place(text,title,-1,-2,0,0);place(text,status,-1,-2,0,0);
+        place(row,text,0,-2,10,1);
+        TextView options=action("•••",false,v->menu());options.setContentDescription("Opções");
+        place(row,options,-2,-2,6,0);place(root,row,-1,-2,0,0);
+        badge=action("",true,v->install());place(root,badge,-1,-2,10,0);showVersion();
+        scroll=new ScrollView(this);body=layout(true);
+        body.setPadding(0,dp(12),0,dp(16));scroll.addView(body);
+        place(root,scroll,-1,0,8,1);
+    }
+    void pairScreen(){
+        id="";header();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        place(body,logo(74),dp(74),dp(74),26,0);
+        place(body,label("Conecte seu PC",29,INK,true),-1,-2,20,0);
+        place(body,label("Seu PC executa as tarefas. O celular acompanha as conversas pela rede privada.",16,SUB,false),-1,-2,8,0);
+        LinearLayout steps=layout(true);steps.setBackground(shape(CARD,22));
+        steps.setPadding(dp(18),dp(16),dp(18),dp(18));
+        String[] items={"Ative o Tailscale nos dois dispositivos.","No PC, abra Dragon Harness e o atalho Parear celular.","Leia o QR que aparecer no PC."};
+        for(int n=0;n<items.length;n++){
+            LinearLayout row=layout(false);
+            place(row,label("0"+(n+1),14,MINT,true),dp(33),-2,0,0);
+            place(row,label(items[n],15,INK,false),0,-2,0,1);place(steps,row,-1,-2,n==0?0:17,0);
+        }
+        place(body,steps,-1,-2,22,0);
+        place(body,action("Ler QR do PC",true,v->scan()),-1,dp(54),22,0);
+        place(body,action("Inserir código",false,v->manual()),-1,-2,10,0);
+        place(body,label("Pareie apenas com um PC de confiança.",13,SUB,false),-1,-2,16,0);
+    }
+    void scan(){
+        if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA},11);
+        else startActivityForResult(new Intent(this,Scan.class),12);
+    }
+    public void onRequestPermissionsResult(int n,String[] p,int[] r){
+        super.onRequestPermissionsResult(n,p,r);
+        if(n==11&&r.length>0&&r[0]==PackageManager.PERMISSION_GRANTED)scan();
+        else say("Use Inserir código se preferir conectar sem câmera.");
+    }
+    protected void onActivityResult(int n,int result,Intent data){
+        super.onActivityResult(n,result,data);
+        if(n==12&&result==RESULT_OK&&data!=null)connect(data.getStringExtra("code"));
+        if(n==24&&getPackageManager().canRequestPackageInstalls())install();
+    }
+    void manual(){
+        EditText code=new EditText(this);
+        code.setSingleLine();code.setHint("Código de uso único");code.setInputType(129);code.setSaveEnabled(false);
+        code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Código do PC").setView(code)
+            .setPositiveButton("Conectar",(d,i)->connect(code.getText().toString())).setNegativeButton("Cancelar",null).create();
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
+    }
+    void connect(String code){
+        if(loading)return;
+        loading=true;status.setText("Verificando o PC…");int gen=epoch;
+        io.execute(()->{
+            try{
+                Bridge result=Bridge.pair(code);result.save(prefs);
+                runOnUiThread(()->{if(gen==epoch){bridge=result;chat("");}});
+            }catch(Exception err){runOnUiThread(()->{if(gen==epoch){loading=false;status.setText("Não conectado");failure(err);}});}
+        });
+    }
+    void chat(String session){
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        id=session;cursor=-1;running=false;sending=false;period=5000;model="";activity="";
+        prefs.edit().putString("last",id).apply();header();
+        status.setText("Conectando ao PC…");
+        if(id.isEmpty()){
+            place(body,label("Conversas",26,INK,true),-1,-2,6,0);
+            place(body,label("Iniciadas pelo celular",14,SUB,false),-1,-2,2,0);
+            place(root,action("＋  Nova conversa",true,v->create()),-1,dp(52),0,0);
+            list();
+        }else{
+            LinearLayout row=layout(false);
+            TextView back=action("‹",false,v->chat(""));back.setTextSize(24);back.setContentDescription("Conversas");
+            place(row,back,dp(48),-2,0,0);
+            input=new EditText(this);input.setHint("Mensagem ao Dragon");input.setTextColor(INK);input.setHintTextColor(SUB);
+            input.setTextSize(15);input.setMinHeight(dp(48));input.setMaxLines(5);input.setBackground(shape(CARD,16));
+            input.setPadding(dp(14),dp(10),dp(12),dp(10));input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8000)});
+            place(row,input,0,-2,8,1);
+            send=action("↑",true,v->{if(running)stop();else message();});
+            send.setTextSize(23);send.setContentDescription("Enviar");
+            place(row,send,dp(48),dp(48),8,0);place(root,row,-1,-2,0,0);history();
+        }
+    }
+    interface Response {void show(JSONObject v)throws Exception;}
+    void call(String action,JSONObject args,Response ok,Runnable error){
+        final int gen=epoch;final Bridge b=bridge;final String session=id;
+        io.execute(()->{
+            try{
+                JSONObject answer=b.call(args.put("action",action).put("id",session));
+                runOnUiThread(()->{if(gen==epoch)try{ok.show(answer);}catch(Exception ex){error.run();}});
+            }catch(Exception ex){runOnUiThread(()->{
+                if(gen!=epoch)return;
+                status.setText("Sem conexão  ·  Toque para tentar");
+                status.setOnClickListener(v->{if(id.isEmpty())list();else history();});
+                if(!action.equals("history")||period<10000)failure(ex);
+                error.run();
+            });}
+        });
+    }
+    void failure(Exception ex){
+        String msg=ex.getMessage();
+        if(msg!=null&&(msg.startsWith("Acesso ")||msg.startsWith("Confira ")||msg.startsWith("Dragon ")||msg.startsWith("Código ")))say(msg);
+        else say("Confira se o Dragon está aberto no PC e o Tailscale está conectado nos dois aparelhos.");
+    }
+    void list(){
+        if(loading)return;loading=true;
+        call("list",new JSONObject(),answer->{
+            loading=false;status.setText("●  PC conectado");status.setOnClickListener(null);
+            while(body.getChildCount()>2)body.removeViewAt(2);
+            JSONArray rows=answer.getJSONArray("sessions");
+            if(rows.length()==0)place(body,label("Comece uma conversa para enviar sua primeira tarefa ao PC.",16,SUB,false),-1,-2,40,0);
+            for(int n=0;n<rows.length();n++){
+                JSONObject row=rows.getJSONObject(n);String target=row.getString("id");
+                TextView button=action(row.getString("title"),false,v->chat(target));
+                button.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);button.setPadding(dp(17),dp(15),dp(17),dp(15));
+                place(body,button,-1,-2,10,0);
+            }
+        },()->loading=false);
+    }
+    void create(){
+        if(loading)return;loading=true;
+        call("new",new JSONObject(),answer->chat(answer.getString("id")),()->loading=false);
+    }
+    void message(){
+        String text=input.getText().toString().trim();
+        if(sending||text.isEmpty())return;
+        if(!draft.equals(text)||request.isEmpty()){draft=text;request=UUID.randomUUID().toString();}
+        sending=true;input.setEnabled(false);send.setEnabled(false);status.setText("Enviando…");
+        JSONObject json=new JSONObject();
+        try{json.put("text",text).put("requestId",request);}catch(Exception e){return;}
+        call("send",json,a->{
+            request="";draft="";sending=false;input.setEnabled(true);send.setEnabled(true);input.setText("");
+            cursor=-1;history();
+        },()->{sending=false;input.setEnabled(true);send.setEnabled(true);});
+    }
+    void stop(){
+        call("stop",new JSONObject(),v->history(),()->{});
+    }
+    void schedule(){
+        ui.removeCallbacks(refresh);
+        if(visible&&!id.isEmpty())ui.postDelayed(refresh,period);
+    }
+    void history(){
+        if(bridge==null||id.isEmpty()||loading||!visible)return;
+        loading=true;ui.removeCallbacks(refresh);
+        JSONObject json=new JSONObject();
+        try{json.put("cursor",cursor);}catch(Exception ignored){}
+        call("history",json,a->{
+            loading=false;running=a.optBoolean("running");period=running?1700:11500;
+            model=a.optString("model");activity=a.optString("activity",activity);
+            status.setOnClickListener(null);
+            status.setText(a.optBoolean("pending")?"Aguardando confirmação no PC":running?
+                "Em execução"+(activity.isEmpty()?"…":"  ·  "+activity):"●  "+(model.isEmpty()?"PC conectado":model));
+            send.setText(running?"■":"↑");send.setContentDescription(running?"Interromper":"Enviar");
+            cursor=a.optLong("cursor",-1);
+            if(a.has("messages")){
+                boolean bottom=body.getHeight()-scroll.getScrollY()-scroll.getHeight()<dp(120);
+                body.removeAllViews();JSONArray messages=a.getJSONArray("messages");
+                if(messages.length()==0){
+                    place(body,label("O que vamos fazer?",24,INK,true),-1,-2,26,0);
+                    place(body,label("Envie uma tarefa. O Dragon trabalha no PC e responde aqui.",16,SUB,false),-1,-2,9,0);
+                }
+                for(int n=0;n<messages.length();n++){
+                    JSONObject m=messages.getJSONObject(n);
+                    String role=m.getString("role");boolean mine=role.equals("user");
+                    TextView author=label(mine?"Você":role.equals("assistant")?"Dragon":"Aviso",13,mine?SUB:MINT,true);
+                    if(mine)author.setGravity(Gravity.END);
+                    place(body,author,-1,-2,16,0);
+                    TextView line=label(m.getString("text"),16,INK,false);
+                    line.setTextIsSelectable(true);line.setLineSpacing(dp(3),1);
+                    if(mine){line.setBackground(shape(CARD,17));line.setPadding(dp(14),dp(11),dp(14),dp(11));}
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+                    lp.gravity=mine?Gravity.END:Gravity.START;lp.topMargin=dp(6);if(mine)lp.leftMargin=dp(32);
+                    body.addView(line,lp);
+                }
+                if(bottom)scroll.post(()->scroll.scrollTo(0,body.getHeight()));
+            }
+            schedule();
+        },()->{loading=false;period=Math.min(60000,period*2);schedule();});
+    }
+    void menu(){
+        String[] options=bridge==null?new String[]{"Buscar atualizações","Abrir GitHub"}:
+            new String[]{"Conversas","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
+        new AlertDialog.Builder(this).setTitle("Dragon Harness  "+version).setItems(options,(d,i)->{
+            switch(options[i]){
+                case "Conversas":chat("");break;
+                case "Buscar atualizações":check(true);break;
+                case "Abrir GitHub":startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/"+UpdateFile.REPO)));break;
+                default:new AlertDialog.Builder(this).setMessage("Esquecer este PC e revogar o acesso do celular?").setPositiveButton("Desconectar",(a,n)->{
+                    call("disconnect",new JSONObject(),ok->forget(),()->{
+                        forget();say("Acesso local removido. Se o PC estiver offline, revogue também pelo atalho do PC.");
+                    });
+                }).setNegativeButton("Cancelar",null).show();
+            }
+        }).show();
+    }
+    void forget(){prefs.edit().remove("link").remove("last").apply();bridge=null;draft=request="";pairScreen();}
+    void showVersion(){
+        if(badge==null)return;
+        badge.setVisibility(available.isEmpty()?View.GONE:View.VISIBLE);
+        badge.setText("Instalar atualização  "+available);
+    }
+    void check(boolean force){
+        if(updating||(!force&&System.currentTimeMillis()-prefs.getLong("checked",0)<6*3600000L&&!UpdateFile.file(this).exists()))return;
+        updating=true;
+        if(force)say("Consultando o GitHub…");
+        updates.execute(()->{
+            try{
+                String next=UpdateFile.check(this);
+                prefs.edit().putLong("checked",System.currentTimeMillis()).apply();
+                runOnUiThread(()->{available=next==null?"":next;showVersion();if(next==null&&force)say("Você já está na versão atual.");updating=false;});
+            }catch(Exception e){runOnUiThread(()->{updating=false;if(force)say("Não foi possível verificar esta versão.");});}
+        });
+    }
+    void install(){try{UpdateFile.install(this);}catch(Exception ex){say("Atualização inválida ou instalador indisponível.");}}
+}
