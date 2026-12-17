@@ -5,6 +5,7 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.view.*;
 import android.widget.*;
+import android.webkit.*;
 import android.os.*;
 import android.text.*;
 import android.graphics.*;
@@ -69,20 +70,137 @@ public final class Main extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((view,in)->{
                 Insets i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                view.setPadding(i.left+dp(16),i.top+dp(12),i.right+dp(16),i.bottom+dp(12));return in;
+                int x=web==null?dp(16):0,y=web==null?dp(12):0;
+                view.setPadding(i.left+x,i.top+y,i.right+x,i.bottom+y);return WindowInsets.CONSUMED;
             });
         }else root.setPadding(dp(16),dp(12),dp(16),dp(12));
         setContentView(root);
         bridge=Bridge.load(prefs);
-        if(bridge==null)pairScreen();else chat(prefs.getString("last",""));
+        if(bridge==null)pairScreen();else workspace();
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
     }
-    protected void onResume(){super.onResume();visible=true;history();check(false);}
-    protected void onPause(){visible=false;ui.removeCallbacks(refresh);super.onPause();}
-    protected void onDestroy(){epoch++;io.shutdownNow();updates.shutdownNow();super.onDestroy();}
+    protected void onResume(){super.onResume();visible=true;if(web!=null)web.onResume();history();check(false);}
+    protected void onPause(){visible=false;if(web!=null)web.onPause();ui.removeCallbacks(refresh);super.onPause();}
+    protected void onDestroy(){epoch++;closeWorkspace();io.shutdownNow();updates.shutdownNow();super.onDestroy();}
     public void onBackPressed(){back();}
-    void back(){if(bridge!=null&&!id.isEmpty())chat("");else finish();}
+    void back(){if(web!=null&&web.canGoBack())web.goBack();else if(bridge!=null&&!id.isEmpty())chat("");else finish();}
+    Tunnel tunnel;
+    WebView web;
+    ValueCallback<android.net.Uri[]> chooser;
+    boolean full;
+    void closeWorkspace(){
+        if(chooser!=null){chooser.onReceiveValue(null);chooser=null;}
+        if(web!=null){
+            root.removeView(web);
+            web.stopLoading();web.destroy();web=null;
+        }
+        if(tunnel!=null){
+            CookieManager.getInstance().setCookie(tunnel.url,"dragon=; Path=/; HttpOnly; Max-Age=0; SameSite=Strict");
+            tunnel.close();tunnel=null;
+        }
+        full=false;
+    }
+    void workspace(){
+        id="";header();full=true;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        status.setText("Abrindo o Dragon no PC…");
+        place(body,logo(62),dp(62),dp(62),26,0);
+        place(body,label("Seu espaço de trabalho",25,INK,true),-1,-2,16,0);
+        place(body,new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal),-1,dp(8),18,0);
+        ((ProgressBar)body.getChildAt(2)).setIndeterminate(true);
+        final int gen=epoch;
+        final Bridge b=bridge;
+        io.execute(()->{
+            Tunnel attempt=null;
+            try{
+                attempt=new Tunnel(b,prefs.getInt("port",0));
+                String token=attempt.start();
+                final Tunnel ready=attempt;
+                runOnUiThread(()->{
+                    if(gen!=epoch){ready.close();return;}
+                    if(token==null){ready.close();unavailable(true);return;}
+                    tunnel=ready;
+                    prefs.edit().putInt("port",ready.port()).apply();
+                    CookieManager.getInstance().setCookie(ready.url,"dragon="+token+"; Path=/; HttpOnly; SameSite=Strict",ok->{
+                        if(gen!=epoch)return;
+                        if(ok)showWeb(ready.url);else unavailable(false);
+                    });
+                });
+            }catch(Exception ex){
+                if(attempt!=null)attempt.close();
+                runOnUiThread(()->{if(gen==epoch){unavailable(false);failure(ex);}});
+            }
+        });
+    }
+    void unavailable(boolean lock){
+        header();full=true;
+        status.setText(lock?"Celular pareado":"Conexão interrompida");
+        place(body,logo(64),dp(64),dp(64),28,0);
+        place(body,label(lock?"Libere o Dragon completo":"Reconecte ao PC",25,INK,true),-1,-2,20,0);
+        place(body,label(lock?"No computador, abra o atalho Dragon Harness - Parear celular e clique em “Liberar app completo”. Isso dá a este aparelho acesso aos projetos, sessões e ferramentas do PC. Só precisa fazer uma vez por pareamento.":"Confira se o Dragon Harness está aberto, o módulo do PC está atualizado e o Tailscale está ativo nos dois aparelhos.",16,SUB,false),-1,-2,12,0);
+        place(body,action(lock?"Já liberei no PC":"Tentar novamente",true,v->workspace()),-1,-2,24,0);
+        place(body,action("Abrir conversa leve",false,v->chat(prefs.getString("last",""))),-1,-2,12,0);
+    }
+    void showWeb(String url){
+        root.removeAllViews();
+        LinearLayout bar=layout(false);
+        bar.setBackgroundColor(0xff151517);
+        bar.setPadding(dp(12),0,dp(6),0);
+        place(bar,logo(24),dp(24),dp(24),0,0);
+        place(bar,label("Dragon Harness",15,INK,true),0,-2,9,1);
+        status=label("Conectando…",12,MINT,false);status.setSingleLine(true);
+        place(bar,status,-2,-2,4,0);
+        TextView opts=action("•••",false,v->menu());opts.setContentDescription("Opções do celular");
+        opts.setBackgroundColor(Color.TRANSPARENT);
+        place(bar,opts,-2,dp(44),4,0);
+        place(root,bar,-1,-2,0,0);
+        badge=action("",true,v->install());place(root,badge,-1,-2,0,0);showVersion();
+        WebView w=new WebView(this);web=w;
+        w.setBackgroundColor(0xff151517);
+        w.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        WebSettings settings=w.getSettings();
+        settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
+        settings.setDomStorageEnabled(true);settings.setJavaScriptEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w,false);
+        w.setWebViewClient(new WebViewClient(){
+            public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+                String dest=r.getUrl().toString();
+                if(dest.equals(url)||dest.startsWith(url+"#"))return false;
+                if(r.isForMainFrame()&&r.hasGesture()&&dest.startsWith("https://")){
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception ignored){}
+                }
+                return true;
+            }
+            public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+                String dest=r.getUrl().toString();
+                if(dest.startsWith(url)||dest.startsWith("data:")||dest.startsWith("blob:"))return null;
+                return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",null,null);
+            }
+            public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
+                if(v==web&&r.isForMainFrame())ui.post(()->{if(v==web)unavailable(false);});
+            }
+            public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse resp){
+                if(v==web&&resp.getStatusCode()==403&&r.isForMainFrame())ui.post(()->{if(v==web)unavailable(false);});
+            }
+            public void onPageFinished(WebView v,String page){if(v==web)status.setText("●  PC");}
+        });
+        w.setWebChromeClient(new WebChromeClient(){
+            public boolean onShowFileChooser(WebView view,ValueCallback<android.net.Uri[]> callback,FileChooserParams p){
+                if(view!=web||chooser!=null||!url.equals(view.getUrl()))return false;
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+                try{chooser=callback;startActivityForResult(pick,42);return true;}
+                catch(Exception ex){chooser=null;return false;}
+            }
+        });
+        place(root,w,-1,0,0,1);
+        root.requestApplyInsets();
+        w.loadUrl(url);
+    }
     void header(){
+        closeWorkspace();root.requestApplyInsets();
         epoch++;loading=false;ui.removeCallbacks(refresh);root.removeAllViews();
         LinearLayout row=layout(false);
         place(row,logo(39),dp(39),dp(39),0,0);
@@ -103,10 +221,10 @@ public final class Main extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         place(body,logo(74),dp(74),dp(74),26,0);
         place(body,label("Conecte seu PC",29,INK,true),-1,-2,20,0);
-        place(body,label("Seu PC executa as tarefas. O celular acompanha as conversas pela rede privada.",16,SUB,false),-1,-2,8,0);
+        place(body,label("Acesse os projetos, modelos, arquivos e ferramentas do Dragon pelo celular. As tarefas rodam no seu PC.",16,SUB,false),-1,-2,8,0);
         LinearLayout steps=layout(true);steps.setBackground(shape(CARD,22));
         steps.setPadding(dp(18),dp(16),dp(18),dp(18));
-        String[] items={"Ative o Tailscale nos dois dispositivos.","No PC, abra Dragon Harness e o atalho Parear celular.","Leia o QR que aparecer no PC."};
+        String[] items={"Ative o Tailscale nos dois dispositivos.","No PC, abra Dragon Harness e o atalho Parear celular.","Leia o QR e libere o app completo no PC."};
         for(int n=0;n<items.length;n++){
             LinearLayout row=layout(false);
             place(row,label("0"+(n+1),14,MINT,true),dp(33),-2,0,0);
@@ -129,6 +247,16 @@ public final class Main extends Activity {
     }
     protected void onActivityResult(int n,int result,Intent data){
         super.onActivityResult(n,result,data);
+        if(n==42&&chooser!=null){
+            android.net.Uri[] files=WebChromeClient.FileChooserParams.parseResult(result,data);
+            if(result==RESULT_OK&&data!=null&&data.getClipData()!=null){
+                ClipData items=data.getClipData();
+                files=new android.net.Uri[items.getItemCount()];
+                for(int i=0;i<files.length;i++)files[i]=items.getItemAt(i).getUri();
+            }
+            if(files!=null)for(android.net.Uri uri:files)if(uri==null||!"content".equals(uri.getScheme())||(getPackageName()+".update").equals(uri.getAuthority())){files=null;break;}
+            chooser.onReceiveValue(files);chooser=null;
+        }
         if(n==12&&result==RESULT_OK&&data!=null)connect(data.getStringExtra("code"));
         if(n==24&&getPackageManager().canRequestPackageInstalls())install();
     }
@@ -146,7 +274,7 @@ public final class Main extends Activity {
         io.execute(()->{
             try{
                 Bridge result=Bridge.pair(code);result.save(prefs);
-                runOnUiThread(()->{if(gen==epoch){bridge=result;chat("");}});
+                runOnUiThread(()->{if(gen==epoch){bridge=result;workspace();}});
             }catch(Exception err){runOnUiThread(()->{if(gen==epoch){loading=false;status.setText("Não conectado");failure(err);}});}
         });
     }
@@ -183,7 +311,7 @@ public final class Main extends Activity {
             }catch(Exception ex){runOnUiThread(()->{
                 if(gen!=epoch)return;
                 status.setText("Sem conexão  ·  Toque para tentar");
-                status.setOnClickListener(v->{if(id.isEmpty())list();else history();});
+                status.setOnClickListener(v->{if(full)workspace();else if(id.isEmpty())list();else history();});
                 if(!action.equals("history")||period<10000)failure(ex);
                 error.run();
             });}
@@ -272,10 +400,11 @@ public final class Main extends Activity {
     }
     void menu(){
         String[] options=bridge==null?new String[]{"Buscar atualizações","Abrir GitHub"}:
-            new String[]{"Conversas","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
+            new String[]{full?"Reconectar ao Dragon":"Abrir Dragon completo","Conversas leves","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
         new AlertDialog.Builder(this).setTitle("Dragon Harness  "+version).setItems(options,(d,i)->{
             switch(options[i]){
-                case "Conversas":chat("");break;
+                case "Abrir Dragon completo":case "Reconectar ao Dragon":workspace();break;
+                case "Conversas leves":chat("");break;
                 case "Buscar atualizações":check(true);break;
                 case "Abrir GitHub":startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/"+UpdateFile.REPO)));break;
                 default:new AlertDialog.Builder(this).setMessage("Esquecer este PC e revogar o acesso do celular?").setPositiveButton("Desconectar",(a,n)->{
@@ -286,7 +415,7 @@ public final class Main extends Activity {
             }
         }).show();
     }
-    void forget(){prefs.edit().remove("link").remove("last").apply();bridge=null;draft=request="";pairScreen();}
+    void forget(){closeWorkspace();WebStorage.getInstance().deleteAllData();CookieManager.getInstance().removeAllCookies(null);prefs.edit().remove("port").remove("link").remove("last").apply();bridge=null;draft=request="";pairScreen();}
     void showVersion(){
         if(badge==null)return;
         badge.setVisibility(available.isEmpty()?View.GONE:View.VISIBLE);

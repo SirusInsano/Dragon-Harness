@@ -1,12 +1,20 @@
 # Dragon Harness
 
-Cliente remoto para conversar com o agente em um PC com Dragon Harness. O computador executa as ferramentas, mantém o histórico e faz as chamadas ao provedor de IA.
+Abra o Dragon Harness no celular e continue os projetos que estão no computador. O aplicativo carrega a interface web do próprio Dragon pela sua rede privada. O PC mantém as sessões, executa as ferramentas e conversa com o provedor de IA.
+
+**[Baixar para Android](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk)** · [Notas de versão](https://github.com/SirusInsano/Dragon-Harness/releases/latest)
+
+| Nova sessão | Projetos e histórico | Plug-ins |
+| --- | --- | --- |
+| ![Nova sessão com seletor de modelo](docs/start.png) | ![Barra lateral com projetos](docs/ui.png) | ![Ferramentas e plug-ins](docs/plugins.png) |
+
+Telas da interface em português com um projeto de demonstração. A lista de modelos, as ferramentas e os projetos dependem da instalação do PC.
 
 ## Downloads
 
 | Plataforma | Aplicativo | Código |
 | --- | --- | --- |
-| Android 9 ou superior | [Baixar APK](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk) | [android](android/) |
+| Android 9 ou superior com WebView atualizado | [Baixar APK](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk) | [android](android/) |
 
 ## Conexão
 
@@ -14,9 +22,17 @@ Cliente remoto para conversar com o agente em um PC com Dragon Harness. O comput
 2. Conecte o telefone e o computador à mesma rede privada do Tailscale. A política da rede deve permitir o acesso ao PC na porta TCP 48781.
 3. No computador, abra o atalho **Dragon Harness - Parear celular**.
 4. Toque em **Ler QR do PC** no aplicativo Android ou escolha **Inserir código**. O QR é de uso único, vale por cinco minutos e deve ser mantido em segredo.
-5. Toque em **Nova conversa** para criar uma tarefa. Quando uma ferramenta pedir autorização, confira a solicitação no PC.
+5. No atalho do PC, escolha **Liberar app completo** e confirme o aparelho. No celular, toque em **Já liberei no PC**. Se já usava a versão 1.0, basta este passo após a atualização do PC e do APK.
 
-O pareamento substitui o aparelho anterior. Para revogá-lo, use o atalho no computador. O celular mostra conversas de texto iniciadas pela ponte móvel, com as mensagens mais recentes, o modelo e a atividade do agente. Os comandos do agente usam as permissões do computador. Autorize somente aparelhos de confiança.
+## O que você pode fazer
+
+- Abra o menu superior esquerdo para alternar entre espaços de trabalho, retomar sessões, abrir plug-ins e acessar automações.
+- Escolha o modelo e o modo de trabalho, envie mensagens, selecione anexos e acompanhe as respostas e as ferramentas.
+- No menu **•••** do Android, use **Conversas leves** para ver somente os chats criados no modo leve. Use **Abrir Dragon completo** para voltar.
+
+A interface completa requer o módulo do PC com suporte a workspace. O aplicativo não funciona de forma independente. Janelas nativas do Windows, o navegador incorporado do Electron e ações que dependem de integração local podem exigir o computador. Os recursos disponíveis variam conforme o perfil e a versão do host.
+
+**Autorize somente um aparelho de confiança.** A interface completa tem as permissões do proprietário dentro do Dragon, inclusive acesso a projetos, histórico, configurações e execução de ferramentas. No atalho do PC, escolha **Voltar ao modo leve** para retirar a permissão ou **Revogar acesso** para desconectar. Outro pareamento substitui o anterior.
 
 ## Atualizações
 
@@ -24,7 +40,7 @@ O cliente consulta a versão estável mais recente no GitHub ao abrir ou voltar 
 
 ## Privacidade
 
-O cliente usa HTTPS com verificação do certificado apresentado durante o pareamento. O segredo do aparelho é protegido com Android Keystore. A câmera é usada localmente para ler o QR. O cliente não precisa de chaves de provedores de IA. As verificações de versão consultam o GitHub sem enviar as conversas ou o código de pareamento.
+O cliente usa HTTPS com verificação do certificado apresentado durante o pareamento. O WebView usa uma conexão local em 127.0.0.1 com uma sessão temporária. O tráfego entre telefone e computador passa por um túnel TLS com certificado verificado pelo aplicativo. O segredo do aparelho é protegido com Android Keystore. A câmera é usada localmente para ler o QR. O cliente não precisa de chaves de provedores de IA. As verificações de versão consultam o GitHub sem enviar as conversas ou o código de pareamento.
 
 ## Compilar o cliente
 

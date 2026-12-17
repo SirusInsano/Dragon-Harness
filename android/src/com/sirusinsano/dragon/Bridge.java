@@ -35,7 +35,7 @@ final class Bridge {
         String key=bridge.call(new JSONObject().put("action","pair").put("secret",parts[3])).getString("key");
         return new Bridge(parts[1],parts[2],key);
     }
-    JSONObject call(JSONObject payload)throws Exception{
+    SSLSocketFactory sockets()throws Exception{
         SSLContext ctx=SSLContext.getInstance("TLS");
         ctx.init(null,new TrustManager[]{new X509TrustManager(){
             public void checkClientTrusted(X509Certificate[] chain,String type)throws java.security.cert.CertificateException{throw new java.security.cert.CertificateException();}
@@ -47,8 +47,11 @@ final class Bridge {
                 }catch(Exception e){throw new java.security.cert.CertificateException("Certificado inesperado",e);}
             }
         }},null);
+        return ctx.getSocketFactory();
+    }
+    JSONObject call(JSONObject payload)throws Exception{
         HttpsURLConnection c=(HttpsURLConnection)new URL("https://"+ip+":48781/v1").openConnection(Proxy.NO_PROXY);
-        c.setSSLSocketFactory(ctx.getSocketFactory());
+        c.setSSLSocketFactory(sockets());
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(6000);c.setReadTimeout(20000);
         c.setRequestMethod("POST");c.setDoOutput(true);
