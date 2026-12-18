@@ -1,0 +1,15 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#153a3b"/><stop offset="1" stop-color="#07151c"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0.65" y1="0" x2="0.3" y2="1">
+      <stop stop-color="#c7fff1"/><stop offset=".52" stop-color="#62f2cc"/><stop offset="1" stop-color="#13baac"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="79" height="79" rx="21" fill="url(#tile)" stroke="#30625f"/>
+  <g transform="translate(8 8)">
+    <path fill="url(#jade)" fill-rule="evenodd" d="M5 5Q16 14 38 14L46 9 45 19 51 27 62 31 59 39 54 41 50 37 38 34 31 28C17 32 15 50 35 59 15 57 5 47 7 35L1 39Q3 27 17 23L4 17Q14 20 24 18 12 15 5 5ZM33 21Q38 29 43 29L47 26Z M54 32 58 33 57 36Z"/>
+    <path fill="#26bfb1" d="M19 2Q32 9 43 7L37 11Q28 11 19 2Z M30 34Q37 39 47 40L51 45 56 44Q50 51 37 45C30 42 26 51 46 59Q26 56 24 45 23 38 30 34Z"/>
+  </g>
+</svg>

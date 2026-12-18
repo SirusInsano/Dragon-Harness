@@ -1,20 +1,29 @@
 # Dragon Harness
 
-## Dragon Harness · conta e pareamento
+## Dragon Harness 1.4 · agente local para Windows e macOS
 
-[Android](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Android.apk) · [Mac Apple Silicon](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Mac-Intel.zip) · [Windows x64 para outro PC](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Windows-x64.zip) · [SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/SHA256SUMS.txt)
+[Windows x64](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/Dragon-Harness-Full-Windows-x64.zip) · [Mac Apple Silicon](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/Dragon-Harness-Full-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/Dragon-Harness-Full-Mac-Intel.zip) · [SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/SHA256SUMS.txt)
 
-**No PC principal que já tem o agente completo atualizado**, abra **Aplicativo → Conta e sincronização**, entre e ative a sincronização automática. Marque a opção de incluir as conversas locais se quiser trazer o histórico anterior. Para acessar as ferramentas em outro aparelho, abra **Aplicativo → Parear celular ou Mac**, escolha o tipo de aparelho e gere um código. Confirme o acesso completo apenas para um dispositivo seu.
+O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em cada computador. Você pode desligar o outro PC. A conexão com a internet continua necessária para serviços como os modelos em nuvem e a sincronização.
 
-**No Mac ou em outro PC**, extraia o ZIP e abra Dragon Harness. Use **Conectar ao meu PC** na entrada ou **Modelos e ferramentas do PC** após entrar. Cole o código gerado no PC principal e, depois de liberar o acesso lá, escolha **Abrir Dragon completo**.
+### Primeira abertura
 
-**No Android**, abra **Minha conta e histórico** no menu ou use **Entrar ou criar conta** na tela inicial. Leia o QR para parear. O aplicativo estável v1.2.0 continua disponível e a prévia precisa ser instalada manualmente.
+1. **Windows** — extraia o ZIP inteiro em uma pasta de caminho curto. Abra `Dragon Harness.exe` dentro da pasta. **Mac** — descompacte e mova `Dragon Harness.app` para Aplicativos.
+2. **Modelos** — abra Configurações → Modelos em cada máquina para configurar seus provedores. Há predefinições para SubQ e Milion. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
+3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
+4. **Somente para celular** — abra Aplicativo → Parear celular no computador que executará as tarefas. Com os aparelhos na mesma rede privada Tailscale, leia o QR pelo Dragon no Android. O acesso remoto às ferramentas requer que esse computador esteja ligado e com o Dragon aberto. Libere acesso completo apenas no seu celular.
 
-Esses downloads são para os aparelhos que acessam o PC principal. O pacote do servidor completo para uma instalação nova ainda não faz parte desta prévia. O modo conectado usa a rede privada Tailscale e depende do PC ligado para executar modelos, abrir arquivos e usar ferramentas. A nuvem permite sincronizar o histórico de texto com o PC desligado. Para conversar nesse modo, configure uma chave de modelo compatível em cada aparelho.
+[Prévia Android com conta](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Android.apk) · [Android estável](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk)
 
-**Dados e acesso.** O cadastro usa um nome de 4 a 31 caracteres e senha de pelo menos 12 caracteres. Ainda não há recuperação por e-mail. As mensagens de texto são armazenadas por conta, sem criptografia de ponta a ponta. O histórico enviado a um modelo é compartilhado com o provedor escolhido. As chaves de IA ficam no aparelho. Ao sair do agente no PC principal, as conversas baixadas permanecem no perfil local. Use apenas em computadores de confiança.
+### Dados e limites da prévia
 
-**Validação.** Testes em Windows e em rede local simulada. O APK foi assinado, mas ainda não foi testado em celular físico nesta versão. Os pacotes para Mac têm assinatura ad hoc e ainda não passaram por notarização ou teste em Mac real. O Windows está sem assinatura comercial. A abertura pode ser bloqueada pelo sistema.
+A sincronização leva o texto das conversas à conta. Chaves de IA, sessões de provedores, anexos, projetos, ferramentas externas e configurações da máquina ficam locais. Os textos no servidor não têm criptografia de ponta a ponta. Cópias baixadas permanecem no perfil local ao sair. O cadastro requer usuário de 4 a 31 caracteres e senha com pelo menos 12 caracteres. Ainda não há recuperação por e-mail.
+
+A distribuição inclui o agente e módulos do Dragon. A máquina virtual Linux de contas isoladas, servidores MCP externos e ferramentas pessoais de navegador e vídeo exigem configuração própria. Alguns recursos podem depender de executáveis e permissões do sistema. A prévia para desktop tem atualização manual.
+
+O teste de Windows cobriu a inicialização com perfil limpo, o histórico local e a leitura de arquivo por ferramenta. A correção inclui o módulo `stream-protocol.js` que faltava na inicialização. Os dois ZIPs de macOS foram conferidos sem executar em um Mac real. O Mac usa assinatura ad hoc, sem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura.
+
+Os módulos de desktop estão em [desktop-full](desktop-full/). A pasta [desktop](desktop/) contém o cliente anterior e componentes usados pelo Android.
 
 ## Android · versão estável
 
@@ -51,7 +60,7 @@ No menu **•••**, abra **Painel de agentes**, **Navegador do agente** ou **
 
 ## Conexão
 
-1. Deixe o PC ligado, com o Dragon Harness aberto e o módulo Dragon Mobile instalado. Este repositório distribui o cliente. O módulo do computador é um pré-requisito separado.
+1. Deixe o PC ligado, com o Dragon Harness aberto e o módulo Dragon Mobile instalado. O pacote de desktop 1.4 já inclui o módulo do computador.
 2. Conecte o telefone e o computador à mesma rede privada do Tailscale. A política da rede deve permitir o acesso ao PC na porta TCP 48781.
 3. No computador, abra o atalho **Dragon Harness - Parear celular**.
 4. Toque em **Ler QR do PC** no aplicativo Android ou escolha **Inserir código**. O QR é de uso único, vale por cinco minutos e deve ser mantido em segredo.

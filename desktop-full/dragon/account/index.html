@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'"><link rel="stylesheet" href="panel.css"><title>Dragon Harness</title></head>
+<body><header><img src="dragon.svg" alt=""><strong>Dragon <span>Harness</span></strong></header>
+<nav><button id="user">Minha conta</button><button id="device">Parear celular</button></nav>
+<main id="userView">
+<form id="form">
+<h1 id="title">Entre na sua conta</h1>
+<p>Continue suas conversas em outros dispositivos com o mesmo usuário e senha.</p>
+<label>Usuário<input id="username" autocomplete="username" required placeholder="seu_usuario" maxlength="31" pattern="[a-zA-Z][a-zA-Z0-9_]{3,30}"></label>
+<label>Senha<input id="pass" type="password" autocomplete="current-password" minlength="12" required placeholder="Pelo menos 12 caracteres"></label>
+<label id="again" hidden>Repita a senha<input id="repeat" type="password" autocomplete="new-password"></label>
+<p id="rules" hidden>Use de 4 a 31 letras, números ou _ no usuário. Comece com uma letra. Guarde a senha, ainda não há recuperação por e-mail.</p>
+<button id="enter" class="primary">Entrar</button>
+<button type="button" id="signup" class="link">Criar conta</button>
+</form>
+<section id="signed" hidden><h1 id="who"></h1><p id="message"></p>
+<h2>Histórico de conversas</h2><p>Títulos e mensagens de texto serão salvos na nuvem. Anexos, credenciais dos provedores e resultados internos das ferramentas ficam no PC.</p>
+<label id="choice"><input type="checkbox" id="all"> Incluir as conversas locais que já existem</label>
+<button id="enable" class="primary">Ativar sincronização automática</button><button id="sync" class="primary">Sincronizar agora</button><button id="pause">Pausar sincronização</button>
+<p>Ao sair, as conversas baixadas continuam disponíveis neste perfil local. As cópias na nuvem permanecem na conta.</p>
+<button id="logout" class="link">Sair da conta</button></section></main>
+<main id="pairView" hidden><h1>Conecte ao seu PC</h1><p>Use o Tailscale nos dois aparelhos. No Dragon do celular, leia o QR ou digite o código.</p>
+<div id="badge"></div><img id="qr" hidden alt="Código de pareamento"><small id="duration"></small>
+<button class="primary" id="pair">Gerar QR e código</button>
+<button id="copy">Copiar código</button><button id="cancel">Cancelar código</button>
+<button id="grant">Liberar modelos e ferramentas</button>
+<button id="limit">Voltar ao modo leve</button>
+<button id="revoke" class="danger">Revogar acesso</button>
+<p>O acesso completo permite usar as ferramentas e arquivos deste PC enquanto ele estiver ligado. Autorize somente seus aparelhos.</p></main>
+<div role="alert" id="error"></div><script src="panel.js"></script></body></html>

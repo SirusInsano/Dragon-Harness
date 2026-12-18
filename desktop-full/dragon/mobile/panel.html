@@ -1,0 +1,85 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Central do Dragon</title>
+<style>
+*{box-sizing:border-box}body{background:#131519;color:#ecf2f5;margin:auto;padding:16px;font:15px/1.45 system-ui;max-width:850px;color-scheme:dark}
+nav{display:flex;background:#22252b;padding:4px;border-radius:15px;gap:3px}button,a{min-height:42px;padding:10px 12px;font:600 14px system-ui;color:#d8e3ee;background:#28323b;border:none;border-radius:12px;text-decoration:none}
+nav button{background:none;flex:1;padding:8px 4px}nav .on,a{background:#77efd4;color:#0c2023}
+section{padding:15px;background:#1e2229;border-radius:17px;margin-top:13px;overflow-wrap:anywhere}
+b,small{display:block}small,p{color:#adc0ce;font-size:13px;margin:7px 0}
+strong{font-size:20px;letter-spacing:-.5px}img,video,audio{width:100%;border-radius:10px;margin:9px 0}img{max-height:72vh;object-fit:contain}#grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}h3{margin:20px 0 6px;font-size:17px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}select{width:100%;background:#252831;border:none;border-radius:10px;font:inherit;padding:14px}
+</style>
+<nav><button>Agentes</button><button>Navegador</button><button>Arquivos</button></nav>
+<p id="status" role="status"></p><main></main>
+<script>
+const el=(tag,t)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;return e}
+const buttons=[...document.querySelectorAll('nav button')],main=document.querySelector('main'),statusLine=document.querySelector('#status')
+const get=async path=>{const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error();return r.json()}
+const time=v=>new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
+let epoch=0,timer,page,selected='',watch=false
+function again(n,gen){clearTimeout(timer);if(!document.hidden&&gen===epoch)timer=setTimeout(()=>load(page),n)}
+async function load(i){
+  page=i;const gen=++epoch;clearTimeout(timer);if(document.hidden)return
+  buttons.forEach((b,k)=>b.className=k===i?'on':'')
+  try{
+    const data=await get(i===2?'files':'status')
+    if(gen!==epoch)return
+    statusLine.textContent=''
+    if(i===0){
+      main.replaceChildren()
+      const grid=el('div');grid.id='grid';main.append(grid)
+      if(!data.pc)throw Error()
+      for(const [key,value] of [['CPU do PC',data.pc.cpu==null?'…':data.pc.cpu+'%'],['RAM livre',data.pc.free+' GB'],['Host Dragon',data.rss+' MB'],['Limite automático',data.limit+' agentes']]){
+        const box=el('section');box.append(el('strong',value),el('small',key));grid.append(box)
+      }
+      main.append(el('h3','Consumo desde a abertura do host'),el('p','Os custos em dólar são estimativas com as tarifas configuradas. CPU e RAM são compartilhadas pelos agentes.'))
+      if(!data.usage.length)main.append(el('section','Aguardando a primeira resposta.'))
+      for(const u of data.usage){
+        const box=el('section');box.append(el('b',(u.child?'Subagente':'Principal')+' · '+u.id.slice(-6)),el('small',u.model),el('span',u.tokens.toLocaleString('pt-BR')+' tokens · '+(u.usd==null?'Sem tarifa':'US$ '+u.usd.toFixed(5))));main.append(box)
+      }
+      again(5000,gen)
+    }else if(i===1){
+      if(!data.tabs.length){main.replaceChildren(el('section','Aguardando o agente abrir um site no PC.'));again(6500,gen);return}
+      const list=el('select');list.setAttribute('aria-label','Navegadores recentes')
+      for(const tab of data.tabs){const opt=el('option',(tab.child?'Subagente':'Principal')+' · '+time(tab.at));opt.value=tab.id;list.append(opt)}
+      if(data.tabs.some(t=>t.id===selected))list.value=selected
+      selected=list.value
+      list.onchange=()=>{selected=list.value;main.replaceChildren();load(1)}
+      const box=el('section'),actions=el('div'),refresh=el('button','Atualizar'),toggle=el('button',watch?'Pausar':'Acompanhar')
+      actions.className='actions';actions.append(refresh,toggle);box.append(actions)
+      refresh.onclick=()=>load(1);toggle.onclick=()=>{watch=!watch;toggle.textContent=watch?'Pausar':'Acompanhar';if(watch)load(1);else clearTimeout(timer)}
+      const old=main.querySelector('img')
+      if(old&&old.dataset.tab===selected)box.append(old)
+      main.replaceChildren(list,box,el('p','Prévia sem controle de mouse ou teclado. As telas de login podem ficar ocultas.'))
+      statusLine.textContent='Consultando o navegador…'
+      const frame=await get('preview?id='+encodeURIComponent(selected))
+      if(gen!==epoch)return
+      statusLine.textContent=frame.image?frame.host+' · '+time(Date.now()):'Sem prévia desta aba. Aguarde alguns segundos ou escolha outra.'
+      old?.remove()
+      if(frame.image){const img=el('img');img.alt='Aba do agente';img.dataset.tab=selected;img.src=frame.image;box.append(img)}
+      if(watch)again(5000,gen)
+    }else{
+      main.replaceChildren(el('p','Imagens do navegador e do Gemini, vídeos do Flow e arquivos da pasta Entregas do Dragon no PC.'))
+      if(!data.length)main.append(el('section','Nenhuma entrega disponível.'))
+      for(const f of data){
+        const box=el('section'),actions=el('div'),save=el('a','Baixar')
+        box.append(el('b',f.name),el('small',time(f.time)+' · '+(f.bytes/1048576).toFixed(2)+' MB'))
+        actions.className='actions'
+        const kind=f.type.split('/')[0]
+        if(['image','video','audio'].includes(kind)){
+          const b=el('button','Visualizar')
+          b.onclick=()=>{
+            const old=box.querySelector('img,video,audio')
+            if(old){old.remove();b.textContent='Visualizar';return}
+            const media=el(kind==='image'?'img':kind);media.controls=true;media.src='file/'+f.id;box.append(media);b.textContent='Fechar'
+          };actions.append(b)
+        }
+        save.href='save/'+f.id+'?name='+encodeURIComponent(f.name);save.download=f.name;actions.append(save);box.append(actions);main.append(box)
+      }
+    }
+  }catch{if(gen===epoch){statusLine.textContent='Sem conexão. Tentando novamente…';again(10000,gen)}}
+}
+buttons.forEach((b,i)=>b.onclick=()=>{if(page!==i){watch=false;main.replaceChildren()}load(i)})
+document.onvisibilitychange=()=>{if(document.hidden){epoch++;clearTimeout(timer)}else load(page)}
+load(['agents','browser','files'].indexOf(location.hash.slice(1))<0?0:['agents','browser','files'].indexOf(location.hash.slice(1)))
+</script></html>
