@@ -1,5 +1,26 @@
 # Dragon Harness
 
+## Conversas na nuvem · prévia para Windows e macOS
+
+Crie uma conta no Dragon Harness e continue o mesmo chat em outro computador, mesmo com o primeiro desligado. O cliente de nuvem é separado do agente local. A versão estável para Android continua usando o pareamento com o PC.
+
+[Windows x64](https://github.com/SirusInsano/Dragon-Harness/releases/download/cloud-v1.0.0-preview.1/Dragon-Harness-Windows-x64.zip) · [Mac com Apple Silicon](https://github.com/SirusInsano/Dragon-Harness/releases/download/cloud-v1.0.0-preview.1/Dragon-Harness-Mac-Apple-Silicon.zip) · [Mac com Intel](https://github.com/SirusInsano/Dragon-Harness/releases/download/cloud-v1.0.0-preview.1/Dragon-Harness-Mac-Intel.zip) · [SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/download/cloud-v1.0.0-preview.1/SHA256SUMS.txt)
+
+1. Extraia o ZIP inteiro. No Windows, abra **Dragon Harness.exe** dentro da pasta. No Mac, mova **Dragon Harness.app** para Aplicativos.
+2. Clique em **Criar conta**. Escolha um usuário de 4 a 31 caracteres, começando com uma letra e usando letras de a até z, números ou `_`. Guarde sua senha de pelo menos 12 caracteres. A prévia ainda não oferece recuperação por e-mail.
+3. Para trazer uma conversa antiga, abra **Importar do PC** no Windows original, revise o texto e escolha **Importar para minha conta**. O importador procura sessões v4 em `F:\DragonHarness\profile\sessions`. A cópia inclui o título e as mensagens de texto. Anexos, ferramentas e alterações posteriores feitas no agente local ficam de fora.
+4. Entre na mesma conta em outro computador para ler o histórico. Em **Configurar modelo**, informe sua própria chave, modelo e endereço HTTPS compatível com Chat Completions para receber novas respostas. O provedor pode cobrar pelo uso.
+
+As conversas criadas no cliente de nuvem são salvas na conta. O cliente verifica atualizações quando recebe foco e a cada 30 segundos enquanto está ativo. Se dois aparelhos enviarem mensagens ao mesmo tempo, atualize o histórico antes de tentar novamente.
+
+**Privacidade.** Os textos ficam no Supabase com acesso separado por conta, sem criptografia de ponta a ponta. Ao pedir uma resposta, o histórico da conversa é enviado ao provedor escolhido. A chave do modelo fica no aparelho e é enviada ao provedor. Se marcar **Manter minha conta neste computador**, o app usa o armazenamento protegido do sistema para guardar a sessão e a configuração do modelo. Evite essa opção em computadores compartilhados. Revise os textos antes de importar e retire informações sensíveis na origem.
+
+**Limites da prévia.** Apenas chat de texto com internet. A conta de nuvem não dá acesso remoto aos arquivos, ao navegador nem às ferramentas do PC. O Windows foi testado em x64 e o executável está sem assinatura comercial. Os dois pacotes de Mac têm assinatura ad hoc, sem notarização da Apple ou teste em hardware Mac. O sistema pode bloquear a abertura. Atualize esta prévia baixando o novo pacote manualmente.
+
+Código do [cliente desktop](desktop/) e do [serviço de cadastro e histórico](cloud/). Para executar a partir do código, use `npx electron@44.11.5 ./desktop` na raiz do repositório. A configuração pública aponta para o serviço da prévia.
+
+## Android · versão estável
+
 Abra o Dragon Harness no celular e continue os projetos que estão no computador. O aplicativo carrega a interface web do próprio Dragon pela sua rede privada. O PC mantém as sessões, executa as ferramentas e conversa com o provedor de IA.
 
 **[Baixar para Android](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk)** · [Notas de versão](https://github.com/SirusInsano/Dragon-Harness/releases/latest)

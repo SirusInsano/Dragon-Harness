@@ -1,0 +1,39 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://kafsaxweqyabwcmacqwc.supabase.co; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Dragon Harness</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<section id="gate"><form id="auth">
+<div class="brand"><img src="dragon.svg" alt="">Dragon <span>Harness</span></div>
+<h1 id="gtitle">Entre na sua conta</h1>
+<p id="intro">Continue suas conversas neste computador, mesmo com o PC principal desligado.</p>
+<label>Usuário<input id="name" autocapitalize="none" spellcheck="false" autocomplete="username" required maxlength="31" placeholder="seu_usuario"></label>
+<label>Senha<input id="password" type="password" autocomplete="current-password" required placeholder="Digite sua senha"></label>
+<div id="repeat" hidden><label>Confirme a senha<input id="confirm" type="password" autocomplete="new-password"></label><p>Use de 4 a 31 letras, números ou _ no usuário, começando com uma letra. Escolha uma senha com pelo menos 12 caracteres. Guarde-a bem, ainda não há recuperação por e-mail.</p></div>
+<label class="inline"><input id="remember" type="checkbox"> Manter minha conta neste computador</label>
+<button class="accent" id="enter">Entrar</button>
+<button type="button" class="link" id="switch">Criar conta</button><p role="alert" id="error"></p>
+</form></section>
+<main id="home" hidden><aside>
+<div class="brand"><img src="dragon.svg" alt="">Dragon <span>Harness</span></div>
+<button id="new" class="accent">＋　Nova conversa</button>
+<div class="heading">Histórico <button id="sync" title="Atualizar histórico" aria-label="Atualizar histórico">↻</button></div>
+<nav id="chats"></nav>
+<button id="import">Importar do PC</button><button id="settings">Configurar modelo</button>
+<div id="profile"><strong id="account"></strong><button id="logout">Sair</button></div></aside>
+<section id="thread"><header><strong id="title">Nova conversa</strong><small id="state">Nuvem</small></header>
+<article id="messages"></article>
+<footer><div id="notice" role="status"></div><form id="composer"><textarea rows="3" id="prompt" placeholder="Escreva uma mensagem…" required></textarea><div><button type="button" id="model">Configurar modelo</button><button class="accent" id="send">Enviar ↑</button></div></form>
+<small>Histórico pessoal na nuvem · Ferramentas e arquivos locais ficam no PC.</small></footer></section></main>
+<dialog id="provider"><form id="prefs"><h2>Modelo deste dispositivo</h2>
+<p>O envio usa a sua própria chave. O provedor escolhido recebe o texto da conversa. Nenhuma chave de IA é salva na nuvem do Dragon.</p>
+<label>Provedor<select id="pick"><option>SubQ</option><option>DeepSeek</option><option>OpenAI</option><option>Outro compatível com OpenAI</option></select></label>
+<label>URL base HTTPS<input id="base" type="url" required></label>
+<label>Modelo<input id="modelid" required maxlength="180"></label>
+<label>Chave de API<input id="apikey" type="password" autocomplete="off" required></label>
+<div class="row"><button type="button" data-close>Cancelar</button><button class="accent">Usar modelo</button></div></form></dialog>
+<dialog id="local"><h2>Importar do Dragon local</h2>
+<p>Selecione uma conversa para revisar o texto antes de enviar. Arquivos, chamadas de ferramentas e configurações ficam no PC. A cópia na nuvem é independente.</p><div id="choices"></div>
+<div class="row"><button data-close>Fechar</button></div></dialog>
+<dialog id="review"><h2 id="rtitle"></h2><p id="warning"></p><pre id="preview"></pre>
+<div class="row"><button data-close>Cancelar</button><button class="accent" id="upload">Importar para minha conta</button></div></dialog>
+<script src="config.js"></script><script src="app.js"></script></body></html>

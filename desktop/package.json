@@ -1,0 +1,8 @@
+{
+  "name": "dragon-harness-cloud",
+  "productName": "Dragon Harness",
+  "version": "1.0.0",
+  "description": "Dragon Harness • conversas na nuvem",
+  "main": "main.cjs",
+  "private": true
+}
