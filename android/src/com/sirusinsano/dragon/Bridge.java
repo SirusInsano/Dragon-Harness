@@ -76,7 +76,7 @@ final class Bridge {
             return bytes.toString("UTF-8");
         }
     }
-    private static SecretKey secret()throws Exception{
+    static SecretKey secret()throws Exception{
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if(store.containsAlias(ALIAS))return (SecretKey)store.getKey(ALIAS,null);

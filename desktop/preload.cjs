@@ -5,5 +5,6 @@ contextBridge.exposeInMainWorld('device',Object.freeze({
   list:()=>ipcRenderer.invoke('local-list'),
   preview:id=>ipcRenderer.invoke('local-preview',id),
   complete:args=>ipcRenderer.invoke('complete',args),
+  pc:(cmd,code)=>ipcRenderer.invoke('pc',{cmd,code}),
   platform:process.platform
 }))

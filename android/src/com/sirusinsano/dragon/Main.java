@@ -228,12 +228,13 @@ public final class Main extends Activity {
     protected void onPause(){visible=false;ui.removeCallbacks(heartbeat);if(panel!=null)panel.onPause();if(web!=null)web.onPause();ui.removeCallbacks(refresh);super.onPause();}
     protected void onDestroy(){epoch++;guard.cancel();getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(networks);closeWorkspace();monitor.shutdownNow();io.shutdownNow();updates.shutdownNow();super.onDestroy();}
     public void onBackPressed(){back();}
-    void back(){if(panel!=null)closePanel();else if(web!=null&&web.canGoBack())web.goBack();else if(bridge!=null&&!id.isEmpty())chat("");else finish();}
+    void back(){if(account!=null){launch();return;}if(panel!=null)closePanel();else if(web!=null&&web.canGoBack())web.goBack();else if(bridge!=null&&!id.isEmpty())chat("");else finish();}
     Tunnel tunnel;
     WebView web;
     ValueCallback<android.net.Uri[]> chooser;
     boolean full;
     void closeWorkspace(){
+        if(account!=null){account.close();account=null;root.removeView(accountView);accountView.destroy();accountView=null;}
         closePanel();retrying=false;
         if(chooser!=null){chooser.onReceiveValue(null);chooser=null;}
         if(web!=null){
@@ -283,8 +284,9 @@ public final class Main extends Activity {
         retrying=!lock;if(retrying){nextProbe(retryMs);retryMs=Math.min(60000,retryMs*2);}
         status.setText(lock?"Celular pareado":"Conexão interrompida");
         place(body,logo(64),dp(64),dp(64),28,0);
+        place(body,action("Acessar histórico na nuvem",false,v->showAccount()),-1,-2,14,0);
         place(body,label(lock?"Libere o Dragon completo":"Reconecte ao PC",25,INK,true),-1,-2,20,0);
-        place(body,label(lock?"No computador, abra o atalho Dragon Harness - Parear celular e clique em “Liberar app completo”. Isso dá a este aparelho acesso aos projetos, sessões e ferramentas do PC. Só precisa fazer uma vez por pareamento.":"Confira se o Dragon Harness está aberto, o módulo do PC está atualizado e o Tailscale está ativo nos dois aparelhos.",16,SUB,false),-1,-2,12,0);
+        place(body,label(lock?"No computador, abra Aplicativo → Parear celular ou Mac e escolha “Liberar modelos e ferramentas”. Isso dá a este aparelho acesso aos projetos, sessões e ferramentas do PC. Só precisa fazer uma vez por pareamento.":"Confira se o Dragon Harness está aberto, o módulo do PC está atualizado e o Tailscale está ativo nos dois aparelhos.",16,SUB,false),-1,-2,12,0);
         place(body,action(lock?"Já liberei no PC":"Tentar novamente",true,v->workspace()),-1,-2,24,0);
         place(body,action("Abrir conversa leve",false,v->chat(prefs.getString("last",""))),-1,-2,12,0);
     }
@@ -364,15 +366,28 @@ public final class Main extends Activity {
         body.setPadding(0,dp(12),0,dp(16));scroll.addView(body);
         place(root,scroll,-1,0,8,1);
     }
+    Account account;
+    WebView accountView;
+    void showAccount(){
+        header();full=false;
+        status.setText("Conta e sincronização");
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        root.removeView(scroll);
+        accountView=new WebView(this);
+        accountView.setBackgroundColor(BG);
+        place(root,accountView,-1,0,0,1);
+        account=new Account(this,accountView,prefs);
+    }
     void pairScreen(){
         id="";header();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         place(body,logo(74),dp(74),dp(74),26,0);
+        place(body,action("Entrar ou criar conta",true,v->showAccount()),-1,dp(50),15,0);
         place(body,label("Conecte seu PC",29,INK,true),-1,-2,20,0);
         place(body,label("Acesse os projetos, modelos, arquivos e ferramentas do Dragon pelo celular. As tarefas rodam no seu PC.",16,SUB,false),-1,-2,8,0);
         LinearLayout steps=layout(true);steps.setBackground(shape(CARD,22));
         steps.setPadding(dp(18),dp(16),dp(18),dp(18));
-        String[] items={"Ative o Tailscale nos dois dispositivos.","No PC, abra Dragon Harness e o atalho Parear celular.","Leia o QR e libere o app completo no PC."};
+        String[] items={"Ative o Tailscale nos dois dispositivos.","No Dragon, abra Aplicativo → Parear celular ou Mac.","Leia o QR e libere o app completo no PC."};
         for(int n=0;n<items.length;n++){
             LinearLayout row=layout(false);
             place(row,label("0"+(n+1),14,MINT,true),dp(33),-2,0,0);
@@ -549,10 +564,12 @@ public final class Main extends Activity {
         },()->{loading=false;period=Math.min(60000,period*2);schedule();});
     }
     void menu(){
-        String[] options=bridge==null?new String[]{"Buscar atualizações","Abrir GitHub"}:
-            new String[]{panel!=null?"Voltar ao chat":"Painel de agentes","Navegador do agente","Arquivos e vídeos",prefs.getBoolean("alerts",false)?"Desativar avisos":"Ativar avisos",prefs.getBoolean("biometric",false)?"Desativar proteção":"Ativar biometria",full?"Reconectar ao Dragon":"Abrir Dragon completo","Conversas leves","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
+        String[] options=bridge==null?new String[]{"Minha conta e histórico","Parear PC","Buscar atualizações","Abrir GitHub"}:
+            new String[]{"Minha conta e histórico",panel!=null?"Voltar ao chat":"Painel de agentes","Navegador do agente","Arquivos e vídeos",prefs.getBoolean("alerts",false)?"Desativar avisos":"Ativar avisos",prefs.getBoolean("biometric",false)?"Desativar proteção":"Ativar biometria",full?"Reconectar ao Dragon":"Abrir Dragon completo","Conversas leves","Buscar atualizações","Abrir GitHub","Desconectar este celular"};
         new AlertDialog.Builder(this).setTitle("Dragon Harness  "+version).setItems(options,(d,i)->{
             switch(options[i]){
+                case "Minha conta e histórico":showAccount();break;
+                case "Parear PC":pairScreen();break;
                 case "Voltar ao chat":closePanel();break;
                 case "Painel de agentes":showPanel("agents");break;
                 case "Navegador do agente":showPanel("browser");break;

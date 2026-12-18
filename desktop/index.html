@@ -12,13 +12,13 @@
 <label class="inline"><input id="remember" type="checkbox"> Manter minha conta neste computador</label>
 <button class="accent" id="enter">Entrar</button>
 <button type="button" class="link" id="switch">Criar conta</button><p role="alert" id="error"></p>
-</form></section>
+<button id="pcGate" type="button" hidden>Conectar ao meu PC</button></form></section>
 <main id="home" hidden><aside>
 <div class="brand"><img src="dragon.svg" alt="">Dragon <span>Harness</span></div>
 <button id="new" class="accent">＋　Nova conversa</button>
 <div class="heading">Histórico <button id="sync" title="Atualizar histórico" aria-label="Atualizar histórico">↻</button></div>
 <nav id="chats"></nav>
-<button id="import">Importar do PC</button><button id="settings">Configurar modelo</button>
+<button id="pcHome" hidden>Modelos e ferramentas do PC</button><button id="import">Importar do PC</button><button id="settings">Configurar modelo</button>
 <div id="profile"><strong id="account"></strong><button id="logout">Sair</button></div></aside>
 <section id="thread"><header><strong id="title">Nova conversa</strong><small id="state">Nuvem</small></header>
 <article id="messages"></article>
@@ -36,4 +36,12 @@
 <div class="row"><button data-close>Fechar</button></div></dialog>
 <dialog id="review"><h2 id="rtitle"></h2><p id="warning"></p><pre id="preview"></pre>
 <div class="row"><button data-close>Cancelar</button><button class="accent" id="upload">Importar para minha conta</button></div></dialog>
+<dialog id="pcPanel"><h2>Conectar ao meu PC</h2>
+<p>Ative o Tailscale nos dois computadores. No Dragon do PC principal, abra Aplicativo → Parear celular ou Mac → Mac ou PC e copie o código.</p>
+<button id="openPc" class="accent" hidden>Abrir Dragon completo</button>
+<p role="status" id="pcStatus"></p>
+<label>Código de pareamento<input type="password" id="code" autocomplete="off" maxlength="180" placeholder="Cole o código do PC"></label>
+<div class="row"><button data-close>Voltar</button><button id="pairPc">Parear</button></div>
+<button id="forgetPc" hidden>Esquecer este PC</button></dialog>
+<div id="pcBar" hidden><button id="backPc">← Voltar</button> Dragon Harness · PC conectado</div>
 <script src="config.js"></script><script src="app.js"></script></body></html>

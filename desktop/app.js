@@ -287,3 +287,20 @@ run(async()=>{
  provider=saved.provider
  await enter(session)
 })
+
+if(nativeApp.pc){
+ const dialog=$('pcPanel')
+ function state(value){
+  if(value.paired!==undefined)$('openPc').hidden=$('forgetPc').hidden=!value.paired
+  $('pcStatus').textContent=value.error||value.notice||''
+  if(value.active){dialog.close();$('pcBar').hidden=false}
+ }
+ async function open(){
+  state(await nativeApp.pc('status'));$('code').value='';dialog.showModal()
+ }
+ for(const id of ['pcGate','pcHome']){$(id).hidden=false;$(id).onclick=open}
+ $('pairPc').onclick=async()=>{const code=$('code').value;$('code').value='';state(await nativeApp.pc('pair',code))}
+ $('openPc').onclick=async()=>{ $('pcStatus').textContent='Conectando…';state(await nativeApp.pc('open')) }
+ $('forgetPc').onclick=async()=>state(await nativeApp.pc('forget'))
+ $('backPc').onclick=async()=>{await nativeApp.pc('back');$('pcBar').hidden=true;refresh()}
+}

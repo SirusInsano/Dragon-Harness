@@ -52,6 +52,7 @@ app.whenReady().then(()=>{
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.on('closed',()=>{win=null})
+ require('./remote.cjs').install({win,root,handle,safeStorage})
  win.loadFile(file)
 })
 app.on('window-all-closed',()=>app.quit())

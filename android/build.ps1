@@ -18,7 +18,15 @@ function Invoke-AndroidStep([string]$file,[string[]]$parameters){
 }
 $apk=Join-Path $OutputDir 'Dragon-Harness-Android.apk'
 Invoke-AndroidStep "$tools\aapt2.exe" @('compile','--dir',"$PSScriptRoot\res",'-o',"$work\res.zip")
-Invoke-AndroidStep "$tools\aapt2.exe" @('link','-o',"$work\base.apk",'-I',$platform,'--manifest',"$PSScriptRoot\AndroidManifest.xml",'--java',"$work\java","$work\res.zip")
+$assets=Join-Path $work 'assets'
+New-Item -ItemType Directory -Path $assets | Out-Null
+foreach($file in 'app.js','config.js','style.css','dragon.svg','index.html'){
+  Copy-Item -LiteralPath "$PSScriptRoot\..\desktop\$file" -Destination $assets
+}
+Copy-Item -LiteralPath "$PSScriptRoot\assets\android.js" -Destination $assets
+$html=[IO.File]::ReadAllText("$assets\index.html").Replace('<script src="app.js">','<script src="android.js"></script><script src="app.js">')
+[IO.File]::WriteAllText("$assets\index.html",$html,[Text.UTF8Encoding]::new($false))
+Invoke-AndroidStep "$tools\aapt2.exe" @('link','-A',$assets,'-o',"$work\base.apk",'-I',$platform,'--manifest',"$PSScriptRoot\AndroidManifest.xml",'--java',"$work\java","$work\res.zip")
 $sources=@(Get-ChildItem -Path "$PSScriptRoot\src","$work\java" -File -Filter '*.java' -Recurse|ForEach-Object {$_.FullName})
 Invoke-AndroidStep 'javac.exe' (@('-J-Xmx224m','-encoding','UTF-8','-source','8','-target','8','-classpath',"$platform;$jar",'-d',"$work\classes")+$sources)
 Invoke-AndroidStep 'jar.exe' @('cf',"$work\client.jar",'-C',"$work\classes",'.')
