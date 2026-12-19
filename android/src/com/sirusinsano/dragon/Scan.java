@@ -58,7 +58,7 @@ public final class Scan extends Activity implements SurfaceHolder.Callback, Came
             Camera.Size s=c.getParameters().getPreviewSize();
             LuminanceSource lum=new PlanarYUVLuminanceSource(data,s.width,s.height,0,0,s.width,s.height,false);
             String code=new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(lum))).getText();
-            if(code.startsWith("DH1|")){setResult(RESULT_OK,new Intent().putExtra("code",code));finish();}
+            if(code.startsWith("DH2|")){setResult(RESULT_OK,new Intent().putExtra("code",code));finish();}
         }catch(ReaderException|RuntimeException ignored){}
     }
 }

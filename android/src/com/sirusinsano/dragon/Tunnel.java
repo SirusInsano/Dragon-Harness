@@ -80,16 +80,11 @@ final class Tunnel implements Closeable {
         }finally{c.disconnect();}
     }
     private void connect(Socket client){
-        try(SSLSocket up=(SSLSocket)tls.createSocket()){
+        try(SSLSocket up=bridge.route.open(tls,bridge.key)){
             active.add(up);
             try{
                 if(listener.isClosed())return;
-                up.connect(new InetSocketAddress(bridge.ip,48781),6000);
-                up.setSoTimeout(10000);
-                up.setTcpNoDelay(true);
                 client.setTcpNoDelay(true);
-                up.startHandshake();
-                up.setSoTimeout(0);
                 pool.execute(()->pump(up,client));
                 pump(client,up);
             }finally{active.remove(up);}

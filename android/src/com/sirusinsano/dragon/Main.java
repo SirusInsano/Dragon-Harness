@@ -286,8 +286,9 @@ public final class Main extends Activity {
         place(body,logo(64),dp(64),dp(64),28,0);
         place(body,action("Acessar histórico na nuvem",false,v->showAccount()),-1,-2,14,0);
         place(body,label(lock?"Libere o Dragon completo":"Reconecte ao PC",25,INK,true),-1,-2,20,0);
-        place(body,label(lock?"No computador, abra Aplicativo → Parear celular ou Mac e escolha “Liberar modelos e ferramentas”. Isso dá a este aparelho acesso aos projetos, sessões e ferramentas do PC. Só precisa fazer uma vez por pareamento.":"Confira se o Dragon Harness está aberto, o módulo do PC está atualizado e o Tailscale está ativo nos dois aparelhos.",16,SUB,false),-1,-2,12,0);
+        place(body,label(lock?"No computador, abra Aplicativo → Parear celular e escolha “Liberar modelos e ferramentas”. Isso dá a este aparelho acesso aos projetos, sessões e ferramentas do PC. Só precisa fazer uma vez por pareamento.":"Confira a rede e deixe o Dragon aberto no PC. O celular procura o endereço do PC automaticamente.",16,SUB,false),-1,-2,12,0);
         place(body,action(lock?"Já liberei no PC":"Tentar novamente",true,v->workspace()),-1,-2,24,0);
+        place(body,action("Ler novo QR",false,v->scan()),-1,-2,8,0);
         place(body,action("Abrir conversa leve",false,v->chat(prefs.getString("last",""))),-1,-2,12,0);
     }
     void showWeb(String url){
@@ -387,7 +388,7 @@ public final class Main extends Activity {
         place(body,label("Acesse os projetos, modelos, arquivos e ferramentas do Dragon pelo celular. As tarefas rodam no seu PC.",16,SUB,false),-1,-2,8,0);
         LinearLayout steps=layout(true);steps.setBackground(shape(CARD,22));
         steps.setPadding(dp(18),dp(16),dp(18),dp(18));
-        String[] items={"Ative o Tailscale nos dois dispositivos.","No Dragon, abra Aplicativo → Parear celular ou Mac.","Leia o QR e libere o app completo no PC."};
+        String[] items={"Abra o Dragon no PC e confira a rede.","No Dragon, abra Aplicativo → Parear celular.","Leia o QR e libere o app completo no PC."};
         for(int n=0;n<items.length;n++){
             LinearLayout row=layout(false);
             place(row,label("0"+(n+1),14,MINT,true),dp(33),-2,0,0);
@@ -485,7 +486,7 @@ public final class Main extends Activity {
     void failure(Exception ex){
         String msg=ex.getMessage();
         if(msg!=null&&(msg.startsWith("Acesso ")||msg.startsWith("Confira ")||msg.startsWith("Dragon ")||msg.startsWith("Código ")))say(msg);
-        else say("Confira se o Dragon está aberto no PC e o Tailscale está conectado nos dois aparelhos.");
+        else say("Confira a conexão do PC. A reconexão é automática no aparelho pareado.");
     }
     void list(){
         if(loading)return;loading=true;

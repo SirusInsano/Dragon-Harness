@@ -1,6 +1,6 @@
 import {createServer} from 'node:https'
 import {createHash,randomBytes,timingSafeEqual,randomUUID} from 'node:crypto'
-import {networkInterfaces} from 'node:os'
+
 import {join,resolve} from 'node:path'
 import {existsSync,readFileSync,writeFileSync,unlinkSync,renameSync} from 'node:fs'
 import {registerHistory} from '../account/history.mjs'
@@ -13,17 +13,12 @@ const sha=t=>createHash('sha256').update(t).digest()
 const same=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual(sha(a),sha(b))
 const load=(p,fallback)=>{try{return JSON.parse(readFileSync(p,'utf8'))}catch{return fallback}}
 const save=(p,v)=>{const tmp=p+'.'+randomUUID();writeFileSync(tmp,JSON.stringify(v),{flag:'wx'});renameSync(tmp,p)}
-const ip=()=>Object.entries(networkInterfaces()).filter(([n])=>/^(tailscale|utun[0-9]+)/i.test(n)).flatMap(([,items])=>items||[]).find(x=>x.family==='IPv4'&&/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(x.address))?.address
+import {routes} from './routes.mjs'
 export function apply(ctx){
   registerHistory(ctx,home,resolve(home,'../Conversas'))
-  let server,timer
-  function connect(){
-    const host=ip()
-    if(!host){timer=setTimeout(connect,20000);timer.unref();return}
-    server=start(ctx,host,48781,home,resolve(home,'../Mobile'))
-  }
-  connect()
-  ctx.effect(()=>()=>{clearTimeout(timer);server?.close();server?.closeAllConnections()},'dragon mobile')
+  const server=start(ctx,'127.0.0.1',48781,home,resolve(home,'../Mobile'))
+  const stop=routes(server,home,ctx.logger)
+  ctx.effect(()=>()=>{stop();server.close();server.closeAllConnections()},'dragon mobile')
 }
 export function start(ctx,host,port,folder,cwd){
   const api=ctx.sessionController
@@ -40,7 +35,7 @@ export function start(ctx,host,port,folder,cwd){
   }
   const server=createServer({...certificate(folder,host),
     minVersion:'TLSv1.2',requestTimeout:15000,headersTimeout:10000,maxHeaderSize:16384},async(req,res)=>{
-    const respond=(status,value={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value))}
+    const respond=(status,value={})=>{const body=JSON.stringify(value);res.writeHead(status,{'Content-Length':Buffer.byteLength(body),'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(body)}
     try{
       if(req.url!=='/v1')return desk.handle(req,res)
       const addr=req.socket.remoteAddress

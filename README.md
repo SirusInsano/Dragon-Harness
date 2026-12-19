@@ -11,9 +11,9 @@ O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em 
 1. **Windows** — extraia o ZIP inteiro em uma pasta de caminho curto. Abra `Dragon Harness.exe` dentro da pasta. **Mac** — descompacte e mova `Dragon Harness.app` para Aplicativos.
 2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. Há predefinições para SubQ e Milion. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
 3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
-4. **Somente para celular** — abra Aplicativo → Parear celular no computador que executará as tarefas. Com os aparelhos na mesma rede privada Tailscale, leia o QR pelo Dragon no Android. O acesso remoto às ferramentas requer que esse computador esteja ligado e com o Dragon aberto. Libere acesso completo apenas no seu celular.
+4. **Conexão com o celular** — os pacotes de desktop 1.4 usam o pareamento antigo. Antes de atualizar o Android, confira se o computador já tem o [módulo de conexão 1.5](desktop-full/#conexão-com-o-android-15).
 
-[Prévia Android com conta](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Android.apk) · [Android estável](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk)
+[Android 1.5.0 estável](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.5.0/Dragon-Harness-Android.apk) · [Instruções de conexão](#conexão)
 
 ### Sincronizar modelos entre computadores
 
@@ -37,9 +37,9 @@ O teste de Windows cobriu a inicialização com perfil limpo, o histórico local
 
 Os módulos de desktop estão em [desktop-full](desktop-full/). A pasta [desktop](desktop/) contém o cliente anterior e componentes usados pelo Android.
 
-## Android · versão estável
+## Android 1.5.0 · versão estável
 
-Abra o Dragon Harness no celular e continue os projetos que estão no computador. O aplicativo carrega a interface web do próprio Dragon pela sua rede privada. O PC mantém as sessões, executa as ferramentas e conversa com o provedor de IA.
+O celular pode acessar o Dragon pela rede de casa ou por 4G/5G com a opção de acesso remoto ativada no PC. O computador executa as tarefas e mantém as sessões. Instale a atualização sobre o aplicativo existente para preservar os dados locais.
 
 **[Baixar para Android](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk)** · [Notas de versão](https://github.com/SirusInsano/Dragon-Harness/releases/latest)
 
@@ -72,11 +72,11 @@ No menu **•••**, abra **Painel de agentes**, **Navegador do agente** ou **
 
 ## Conexão
 
-1. Deixe o PC ligado, com o Dragon Harness aberto e o módulo Dragon Mobile instalado. O pacote de desktop 1.4 já inclui o módulo do computador.
-2. Conecte o telefone e o computador à mesma rede privada do Tailscale. A política da rede deve permitir o acesso ao PC na porta TCP 48781.
-3. No computador, abra o atalho **Dragon Harness - Parear celular**.
+1. Deixe o computador ligado, com o Dragon aberto e o módulo de conexão 1.5 instalado. A atualização do APK não altera o computador.
+2. No PC, abra **Aplicativo → Parear celular**. Para usar a rede móvel, escolha **Ativar 4G/5G pela Cloudflare** e aguarde a indicação de acesso remoto.
+3. Se o aparelho já está pareado, abra o app atualizado. A reconexão usa a chave salva para localizar o novo endereço do PC. No primeiro uso, escolha **Gerar QR e código** no computador.
 4. Toque em **Ler QR do PC** no aplicativo Android ou escolha **Inserir código**. O QR é de uso único, vale por cinco minutos e deve ser mantido em segredo.
-5. No atalho do PC, escolha **Liberar app completo** e confirme o aparelho. No celular, toque em **Já liberei no PC**. Se já usava a versão 1.0, basta este passo após a atualização do PC e do APK.
+5. Para acessar ferramentas e projetos, escolha **Liberar modelos e ferramentas** no PC e confirme o aparelho. No celular, toque em **Já liberei no PC**.
 
 ## O que você pode fazer
 
@@ -96,12 +96,14 @@ O cliente consulta a versão estável mais recente no GitHub a cada abertura do 
 
 O cliente usa HTTPS com verificação do certificado apresentado durante o pareamento. O WebView usa uma conexão local em 127.0.0.1 com uma sessão temporária. O tráfego entre telefone e computador passa por um túnel TLS com certificado verificado pelo aplicativo. O segredo do aparelho é protegido com Android Keystore. A câmera é usada localmente para ler o QR. O cliente não precisa de chaves de provedores de IA. As verificações de versão consultam o GitHub sem enviar as conversas ou o código de pareamento.
 
+O acesso remoto é opcional. A Cloudflare transporta a conexão e vê metadados de rede. O Supabase Realtime transmite uma consulta aleatória e o endereço criptografado do túnel. A descoberta depende da disponibilidade desses serviços. O tráfego do Dragon é protegido por uma conexão TLS interna com o certificado do PC verificado pelo celular.
+
 ## Compilar o cliente
 
-Use Windows, JDK 17 e Android SDK com a plataforma 37.0 e Build Tools 36.0.0. Configure `ANDROID_HOME`, `DRAGON_KEYSTORE` com o caminho do seu próprio arquivo PKCS12 e `DRAGON_PASS` com sua senha. Execute `android/build.ps1` no PowerShell. O script verifica o SHA-256 da dependência ZXing Core 3.5.3. Uma compilação assinada com outra chave não pode atualizar a distribuição oficial.
+Use Windows, JDK 17 e Android SDK com a plataforma 37.0 e Build Tools 36.0.0. Configure `ANDROID_HOME`, `DRAGON_KEYSTORE` com o caminho do seu próprio arquivo PKCS12 e `DRAGON_PASS` com sua senha. Execute `android/build.ps1` no PowerShell. O script verifica o SHA-256 das dependências ZXing Core 3.5.3 e nv-websocket-client 2.14. Uma compilação assinada com outra chave não pode atualizar a distribuição oficial.
 
 ## Publicar uma versão Android
 
 Aumente `versionCode` e `versionName` no manifesto, assine com a mesma chave e publique o APK como `Dragon-Harness-Android.apk` em uma release estável com tag `vX.Y.Z`. Mantenha esse arquivo nas releases compartilhadas entre plataformas. O código de assinatura e as configurações pessoais devem ficar fora do repositório.
 
-O leitor de QR usa [ZXing](https://github.com/zxing/zxing), sob [Apache 2.0](android/ZXING-LICENSE.txt).
+O leitor de QR usa [ZXing](https://github.com/zxing/zxing), sob [Apache 2.0](android/ZXING-LICENSE.txt). O transporte usa [nv-websocket-client](https://github.com/TakahikoKawasaki/nv-websocket-client), também sob Apache 2.0.

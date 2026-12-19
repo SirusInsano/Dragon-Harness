@@ -27,8 +27,11 @@ function show(s){
  $('vaultNotice').textContent=s.vaultNote||('vaultMode' in s?'':'Saia pelo menu Aplicativo e reabra o Dragon para habilitar o cofre.')
  $('choice').hidden=$('enable').hidden=!!s.sync
  $('pause').hidden=$('sync').hidden=!s.sync
- $('badge').textContent=!s.online?'Tailscale ou servidor indisponível':s.full?'Acesso completo ativo':s.paired?'Aparelho pareado · modo leve':'Pronto para conectar'
- $('pair').hidden=!!s.seconds||!s.online
+ $('remote').textContent=s.remote?'Desativar 4G/5G':'Ativar 4G/5G pela Cloudflare'
+ $('remote').hidden=!!s.seconds
+ $('network').textContent=s.remote&&!s.wan?(s.problem||'Conectando à Cloudflare…'):!s.remote&&s.wan?'Desligando o túnel…':!s.online?'Aguardando a rede do PC…':s.wan?(s.lan?'Wi-Fi e 4G/5G':'4G/5G')+(s.paired?(s.discovery?' · Reconexão automática disponível no Android 1.5.':' · Preparando a reconexão automática…'):' · Leia o QR uma vez no Android 1.5.'):'Só Wi-Fi de casa · '+(s.problem||'Leia o QR na mesma rede do PC.')
+ $('badge').textContent=!s.online?'Servidor indisponível':s.full?'Acesso completo ativo':s.paired?'Aparelho pareado · modo leve':'Pronto para conectar'
+ $('pair').hidden=!!s.seconds||!s.online||s.remote!==s.wan
  $('qr').hidden=$('copy').hidden=$('cancel').hidden=!s.seconds
  if(s.qr)$('qr').src=s.qr
  $('duration').textContent=s.seconds?'Expira em '+Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0'):''
@@ -67,7 +70,7 @@ $('form').onsubmit=e=>{
  if(create&&$('pass').value!==$('repeat').value){$('error').textContent='As senhas não coincidem.';return}
  call(create?'signup':'signin',{name:$('username').value,password:$('pass').value})
 }
-for(const id of ['pause','enable','sync','logout','pair','copy','cancel','grant','limit','revoke'])$(id).onclick=()=>call(id,{all:$('all').checked})
+for(const id of ['remote','pause','enable','sync','logout','pair','copy','cancel','grant','limit','revoke'])$(id).onclick=()=>call(id,{all:$('all').checked})
 call('status')
 setInterval(()=>{if(!document.hidden&&(activePair||$('form').hidden))call('status')},1500)
 function setMode(){

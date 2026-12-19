@@ -119,8 +119,9 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
  function status(){
   const device=read(local('device'),{}),allow=read(local('workspace'),{})
   const bridge=read(local('status'),{})
-  const online=Object.values(networkInterfaces()).flat().some(x=>x?.address===bridge.host)&&bridge.pid&&bridge.port===48781
-  return {vaultMode:saved?.vault?.mode,vaultNote,name:saved?.name,sync:saved?.sync,message,online:!!online,paired:!!device.hash,full:!!device.hash&&device.hash===allow.hash,
+  const lan=bridge.host&&Object.values(networkInterfaces()).flat().some(x=>x?.address===bridge.host)
+  const online=bridge.panel===3&&Date.now()-bridge.heartbeat<30000&&(lan||bridge.wan)&&bridge.pid&&bridge.port===48781
+  return {vaultMode:saved?.vault?.mode,vaultNote,name:saved?.name,sync:saved?.sync,message,online:!!online,remote:read(local('network'),{}).remote===true,lan:!!lan,wan:!!bridge.wan,problem:bridge.problem,discovery:!!bridge.discovery,paired:!!device.hash,full:!!device.hash&&device.hash===allow.hash,
    seconds:ticket&&read(local('ticket'),{}).secret===ticket.secret?Math.max(0,Math.ceil((ticket.expires-Date.now())/1000)):0}
  }
  function cancelPair(){
@@ -157,14 +158,27 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
   }
   if(cmd==='pause'&&saved){version++;saved.sync=false;persist();schedule();message='Sincronização pausada.'}
   if(cmd==='sync')void sync()
+  if(cmd==='remote'){
+   const cfg=read(local('network'),{})
+   if(!cfg.remote){
+    const choice=await dialog.showMessageBox(win,{type:'question',buttons:['Ativar 4G/5G','Cancelar'],defaultId:1,cancelId:1,
+      message:'Ativar o acesso externo pela Cloudflare?',
+      detail:'O Dragon abrirá um túnel temporário enquanto o host estiver ligado. A Cloudflare verá os dados de conexão. O conteúdo segue criptografado até o PC. A partir do Android 1.5, o PC responde a consultas de reconexão pelo Supabase com o endereço criptografado. Você pode desligar o túnel aqui.'})
+    if(choice.response!==0)return status()
+   }
+   cancelPair()
+   write(local('network'),JSON.stringify({...cfg,remote:!cfg.remote}))
+   return status()
+  }
   if(cmd==='pair'){
-   if(!status().online)throw Error('tailscale')
-   const {pid,host}=read(local('status'),{})
+   const route=status()
+   if(!route.online||route.remote!==route.wan)throw Error('offline')
+   const {pid,host,wan}=read(local('status'),{})
    process.kill(pid,0)
    const pin=createHash('sha256').update(readFileSync(join(folder,'cert.der'))).digest('hex')
    ticket={expires:Date.now()+300000,secret:randomBytes(32).toString('hex')}
    write(local('ticket'),JSON.stringify(ticket))
-   pairCode='DH1|'+host+'|'+pin+'|'+ticket.secret
+   pairCode='DH2|'+(host||'-')+','+(wan||'-')+'|'+pin+'|'+ticket.secret
    return {...status(),qr:'data:image/svg+xml;base64,'+Buffer.from(renderSVG(pairCode,{border:4})).toString('base64')}
   }
   if(cmd==='copy'&&status().seconds)clipboard.writeText(pairCode)
@@ -190,7 +204,7 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
   if(cmd==='status')return status()
   if(locked)return status()
   locked=true
-  try{return await action(cmd,args)}catch(e){return {...status(),error:({name:'Usuário indisponível.',storage:'Não foi possível proteger a sessão.',input:'Confira o usuário e a senha.',login:'Usuário ou senha incorretos.',wait:'Muitas tentativas. Aguarde 15 minutos.',startup:'Aguarde o Dragon iniciar.',tailscale:'Conecte o Tailscale nos dois aparelhos.'})[e.message]||'Não foi possível concluir. Verifique a conexão.'}}
+  try{return await action(cmd,args)}catch(e){return {...status(),error:({name:'Usuário indisponível.',storage:'Não foi possível proteger a sessão.',input:'Confira o usuário e a senha.',login:'Usuário ou senha incorretos.',wait:'Muitas tentativas. Aguarde 15 minutos.',startup:'Aguarde o Dragon iniciar.',offline:'Aguarde o servidor do Dragon e confira a rede do PC.'})[e.message]||'Não foi possível concluir. Verifique a conexão.'}}
   finally{locked=false}
  })
  function open(parent,tab){

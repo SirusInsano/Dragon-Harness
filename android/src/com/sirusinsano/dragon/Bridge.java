@@ -17,9 +17,13 @@ import java.util.*;
 final class Bridge {
     private static final String ALIAS="DragonMobileDevice";
     final String ip, pin, key;
+    final Route route;
     Bridge(String ip,String pin,String key) throws Exception {
-        if(!ip.matches("100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9]{1,3}\\.[0-9]{1,3}")
-                || !InetAddress.getByName(ip).getHostAddress().equals(ip) || !pin.matches("[a-f0-9]{64}") || !key.matches("[a-f0-9]{64}"))
+        this(ip,pin,key,true);
+    }
+    private Bridge(String ip,String pin,String key,boolean paired)throws Exception{
+        route=new Route(ip,paired);
+        if(!pin.matches("[a-f0-9]{64}")||!key.matches("[a-f0-9]{64}"))
             throw new IOException("Código de pareamento inválido.");
         this.ip=ip;this.pin=pin;this.key=key;
     }
@@ -30,8 +34,8 @@ final class Bridge {
     }
     static Bridge pair(String code)throws Exception{
         String[] parts=code.trim().split("\\|",-1);
-        if(parts.length!=4||!parts[0].equals("DH1"))throw new IOException("Confira o código gerado no PC.");
-        Bridge bridge=new Bridge(parts[1],parts[2],parts[3]);
+        if(parts.length!=4||!parts[0].equals("DH2"))throw new IOException("Confira o código gerado no PC.");
+        Bridge bridge=new Bridge(parts[1],parts[2],parts[3],false);
         String key=bridge.call(new JSONObject().put("action","pair").put("secret",parts[3])).getString("key");
         return new Bridge(parts[1],parts[2],key);
     }
@@ -50,24 +54,35 @@ final class Bridge {
         return ctx.getSocketFactory();
     }
     JSONObject call(JSONObject payload)throws Exception{
-        HttpsURLConnection c=(HttpsURLConnection)new URL("https://"+ip+":48781/v1").openConnection(Proxy.NO_PROXY);
-        c.setSSLSocketFactory(sockets());
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(6000);c.setReadTimeout(20000);
-        c.setRequestMethod("POST");c.setDoOutput(true);
-        c.setRequestProperty("Content-Type","application/json");
-        if(!"pair".equals(payload.getString("action")))c.setRequestProperty("Authorization","Bearer "+key);
         byte[] bytes=payload.toString().getBytes(StandardCharsets.UTF_8);
-        c.setFixedLengthStreamingMode(bytes.length);
-        try{
-            try(OutputStream out=c.getOutputStream()){out.write(bytes);}
-            int status=c.getResponseCode();
+        try(SSLSocket c=route.open(sockets(),key)){
+            c.setSoTimeout(25000);
+            String headers="POST /v1 HTTP/1.1\r\nHost: dragon.local\r\nContent-Type: application/json\r\nConnection: close\r\n"+
+                ("pair".equals(payload.getString("action"))?"":"Authorization: Bearer "+key+"\r\n")+
+                "Content-Length: "+bytes.length+"\r\n\r\n";
+            OutputStream out=c.getOutputStream();
+            out.write(headers.getBytes(StandardCharsets.US_ASCII));out.write(bytes);out.flush();
+            BufferedInputStream in=new BufferedInputStream(c.getInputStream());
+            StringBuilder head=new StringBuilder();
+            int end=0;
+            while(end!=0x0d0a0d0a){
+                int b=in.read();
+                if(b<0||head.length()>=16384)throw new IOException("Resposta inválida.");
+                end=(end<<8)|b;head.append((char)b);
+            }
+            String[] lines=head.toString().split("\r\n");
+            int status=Integer.parseInt(lines[0].split(" ")[1]);
             if(status==401||status==403)throw new IOException("Acesso expirado ou revogado. Gere outro QR no PC.");
             if(status==404)throw new IOException("Conversa indisponível.");
             if(status==429)throw new IOException("Muitos pedidos. Aguarde um minuto.");
             if(status!=200)throw new IOException("Dragon indisponível ("+status+").");
-            return new JSONObject(read(c,1048576));
-        }finally{c.disconnect();}
+            int length=-1;
+            for(String line:lines)if(line.regionMatches(true,0,"Content-Length:",0,15))length=Integer.parseInt(line.substring(15).trim());
+            if(length<0||length>1048576)throw new IOException("Tamanho inválido.");
+            byte[] response=new byte[length];
+            new DataInputStream(in).readFully(response);
+            return new JSONObject(new String(response,StandardCharsets.UTF_8));
+        }
     }
     static String read(URLConnection c,int limit)throws IOException{
         try(InputStream in=c.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
@@ -98,6 +113,9 @@ final class Bridge {
             Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
             c.init(Cipher.DECRYPT_MODE,secret(),new GCMParameterSpec(128,Base64.decode(p[0],2)));
             String[] parts=new String(c.doFinal(Base64.decode(p[1],2)),StandardCharsets.UTF_8).split("\\|");
+            // Earlier releases stored the VPN IP. Keep the pinned identity and
+            // key, but obtain the endpoint through discovery instead.
+            if(parts[0].matches("100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9]{1,3}\\.[0-9]{1,3}"))parts[0]="-,-";
             return new Bridge(parts[0],parts[1],parts[2]);
         }catch(Exception e){return null;}
     }
