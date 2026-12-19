@@ -1,8 +1,10 @@
+import {link,tick} from './model-vault.mjs'
 import {readFileSync,writeFileSync,renameSync,existsSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {randomBytes,createHash} from 'node:crypto'
 import {networkInterfaces} from 'node:os'
+import {chooseHistory} from './history-choice.mjs'
 import {reconcile} from './sync.mjs'
 import {renderSVG} from 'uqr'
 import config from './service.mjs'
@@ -39,6 +41,58 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
   if(!res.ok)throw Error(res.status===429?'wait':res.status===409?'name':res.status===401||res.status===400?'login':'network')
   return result
  }
+ let vaultNote='',vaultTimer,vaultTask,refreshing
+ function vaultError(e){
+  return ({unlock:'Senha do cofre incorreta ou conteúdo alterado.',exists:'Já existe um cofre. Use Receber ou Atualizar da minha máquina.',empty:'Cofre ausente ou substituído. Reconecte este computador.',phrase:'Escolha uma senha de cofre de 16 a 256 caracteres.',review:'A lista de provedores mudou. Confirme novamente o envio.',conflict:'Há alterações nos dois lados. Revise e reconecte antes de substituir.',endpoint:'Um provedor local aponta para outro endereço ou já usa essa chave. Confira em Modelos.',profile:'Confira os provedores HTTPS e as chaves salvas no Dragon.',size:'As configurações excedem o tamanho permitido.',login:'Entre novamente no Dragon.'})[e.message]||'Cofre indisponível. Verifique a conexão.'
+ }
+ async function access(session){
+  if(!session||saved!==session)throw Error('stopped')
+  if(auth?.expires_at*1000>Date.now()+90000)return auth.access_token
+  if(refreshing?.session===session)return refreshing.promise
+  const promise=(async()=>{
+   const a=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh})
+   if(saved!==session||a.user.id!==session.uid)throw Error('login')
+   auth=a;session.refresh=a.refresh_token;persist()
+   return a.access_token
+  })()
+  refreshing={session,promise}
+  try{return await promise}finally{if(refreshing?.promise===promise)refreshing=null}
+ }
+ function scheduleVault(ms=120000){
+  clearTimeout(vaultTimer)
+  if(saved?.vault)vaultTimer=setTimeout(()=>void runVault('auto'),ms)
+ }
+ async function runVault(mode,pass){
+  if(!saved)return
+  if(vaultTask){if(mode==='auto')return;await vaultTask}
+  const session=saved,state=session?.vault
+  if(!session||(!state&&mode==='auto'))return
+  const check=()=>{if(saved!==session||saved.vault!==state)throw Error('stopped')}
+  const cloud=async(p,b)=>{check();const token=await access(session);check();return request(p,b,token)}
+  const confirm=async detail=>{
+   const sending=mode==='create'||mode==='send'
+   const message=mode==='delete'?'Apagar o cofre na nuvem?':sending?'Enviar e manter estes modelos na nuvem?':'Aplicar os modelos deste cofre?'
+   const info=mode==='delete'?'As cópias locais ficarão nos computadores.':sending?'Inclui chaves de API salvas no Dragon, modelos e preferências. Mudanças serão enviadas deste computador.':'Substitui valores e chaves correspondentes neste perfil. As próximas atualizações virão do computador de origem.'
+   return (await dialog.showMessageBox(win,{title:'Cofre de modelos',message,detail:detail+'\n\n'+info,buttons:['Confirmar','Cancelar'],defaultId:1,cancelId:1,type:'question'})).response===0
+  }
+  vaultTask=(async()=>{
+   try{
+    if(mode==='stop'){delete session.vault;persist();vaultNote='Sincronização dos modelos desativada aqui.';return}
+    if(!safeStorage.isEncryptionAvailable())throw Error('storage')
+    const opts={home,uid:session.uid,state,cloud,check,confirm,mode,pass}
+    const next=mode==='auto'?await tick(opts):await link(opts)
+    check()
+    if(!next){vaultNote='Operação cancelada.';return}
+    if(next===state){if(!vaultNote.includes('Reabra'))vaultNote='Atualizado · '+new Date().toLocaleTimeString('pt-BR');return}
+    if(next.deleted)delete session.vault
+    else session.vault=next
+    persist()
+    vaultNote=next.deleted?'Cofre removido da nuvem.':next.mode==='send'?'Modelos enviados.':'Configurações recebidas. Reabra o Dragon para aplicar.'
+   }catch(e){if(saved===session)vaultNote=vaultError(e)}
+  })().finally(()=>{vaultTask=null;scheduleVault()})
+  await vaultTask
+ }
+ scheduleVault(14000)
  function schedule(delay=45000){
   clearTimeout(timer)
   if(saved?.sync)timer=setTimeout(sync,delay)
@@ -51,12 +105,7 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
    try{
     message='Sincronizando…'
     if(!ledger)throw Error('storage')
-    if(!auth||auth.expires_at*1000<Date.now()+90000){
-     const a=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:saved.refresh})
-     check()
-     if(a.user.id!==saved.uid)throw Error('login')
-     auth=a;saved.refresh=a.refresh_token;persist()
-    }
+    await access(saved);check()
     const result=await reconcile({uid:saved.uid,ledger,save:store,check,
      host:(...args)=>{check();return host(...args)},cloud:(p,b)=>{check();return request(p,b,auth.access_token)}})
     check()
@@ -71,7 +120,7 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
   const device=read(local('device'),{}),allow=read(local('workspace'),{})
   const bridge=read(local('status'),{})
   const online=Object.values(networkInterfaces()).flat().some(x=>x?.address===bridge.host)&&bridge.pid&&bridge.port===48781
-  return {name:saved?.name,sync:saved?.sync,message,online:!!online,paired:!!device.hash,full:!!device.hash&&device.hash===allow.hash,
+  return {vaultMode:saved?.vault?.mode,vaultNote,name:saved?.name,sync:saved?.sync,message,online:!!online,paired:!!device.hash,full:!!device.hash&&device.hash===allow.hash,
    seconds:ticket&&read(local('ticket'),{}).secret===ticket.secret?Math.max(0,Math.ceil((ticket.expires-Date.now())/1000)):0}
  }
  function cancelPair(){
@@ -79,6 +128,7 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
   ticket=pairCode=null
  }
  async function action(cmd,args){
+  if(cmd==='vault'&&saved&&['auto','stop','create','receive','send','delete'].includes(args.mode)){await runVault(args.mode,args.pass);return status()}
   if(cmd==='signin'||cmd==='signup'){
    if(saved)throw Error('login')
    const name=args.name.trim().toLowerCase(),password=args.password
@@ -92,7 +142,7 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
   }
   if(cmd==='logout'){
    const old=auth
-   saved=auth=null;version++;persist();schedule()
+   saved=auth=null;version++;persist();schedule();scheduleVault();vaultNote=''
    message='Conta desconectada.'
    if(old)void request('/auth/v1/logout?scope=local',{},old.access_token).catch(()=>{})
   }
@@ -100,9 +150,9 @@ export function install({app,BrowserWindow,ipcMain,safeStorage,clipboard,dialog}
    if(!ledger)throw Error('storage')
    const items=await host('list')
    const answer=await dialog.showMessageBox(win,{title:'Dragon Harness',type:'question',buttons:['Ativar','Cancelar'],defaultId:1,cancelId:1,
-    message:'Sincronizar com @'+saved.name+'?',detail:(args.all?'Inclui o histórico de texto que já existe neste perfil e as novas conversas.':'Inclui as conversas novas e as vinculadas anteriormente.')+' Os textos podem conter dados privados. Os chats baixados ficam neste perfil do Windows mesmo depois de sair. Use apenas em um PC de confiança.'})
+    message:'Sincronizar com @'+saved.name+'?',detail:(args.all?'Inclui o histórico de texto que já existe neste perfil e as novas conversas.':'Inclui as conversas novas e as vinculadas anteriormente.')+' Os textos podem conter dados privados. Os chats baixados ficam neste perfil local mesmo depois de sair. Use apenas em um PC de confiança.'})
    if(answer.response!==0)return status()
-   if(!args.all)for(const x of items)if(!x.blank&&!Object.hasOwn(ledger,x.id))ledger[x.id]={skip:true}
+   chooseHistory(ledger,items,args.all===true,createHash('sha256').update(saved.uid).digest('hex'))
    store();version++;saved.sync=true;persist();void sync()
   }
   if(cmd==='pause'&&saved){version++;saved.sync=false;persist();schedule();message='Sincronização pausada.'}

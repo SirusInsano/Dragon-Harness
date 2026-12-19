@@ -13,10 +13,22 @@
 <button type="button" id="signup" class="link">Criar conta</button>
 </form>
 <section id="signed" hidden><h1 id="who"></h1><p id="message"></p>
-<h2>Histórico de conversas</h2><p>Títulos e mensagens de texto serão salvos na nuvem. Anexos, credenciais dos provedores e resultados internos das ferramentas ficam no PC.</p>
+<h2>Histórico de conversas</h2><p>Títulos e mensagens de texto serão salvos na nuvem. Anexos e resultados internos das ferramentas ficam neste computador.</p>
 <label id="choice"><input type="checkbox" id="all"> Incluir as conversas locais que já existem</label>
 <button id="enable" class="primary">Ativar sincronização automática</button><button id="sync" class="primary">Sincronizar agora</button><button id="pause">Pausar sincronização</button>
 <p>Ao sair, as conversas baixadas continuam disponíveis neste perfil local. As cópias na nuvem permanecem na conta.</p>
+<details id="vault">
+<summary>Modelos e configurações <span id="vaultStatus"></span></summary>
+<p>Inclui provedores HTTPS compatíveis, chaves de API salvas, modelo padrão, esforço e preferências de tela. Google e Antigravity exigem login em cada máquina.</p>
+<div id="vaultControls" hidden><button id="vaultNow">Sincronizar modelos agora</button><button id="vaultStop">Desativar neste computador</button></div>
+<form id="vaultForm">
+<label>Este computador<select id="vaultMode"><option value="receive">Receber do cofre</option><option value="create">Criar cofre e enviar deste computador</option><option value="send">Substituir cofre e usar este computador como origem</option><option value="delete">Apagar cofre da nuvem</option></select></label>
+<label>Senha exclusiva do cofre<input id="phrase" type="password" required minlength="16" maxlength="256" placeholder="Pelo menos 16 caracteres" autocomplete="off"></label>
+<label id="confirmPhrase" hidden>Repita a senha<input id="againPhrase" type="password" autocomplete="off" maxlength="256"></label>
+<small>Guarde a senha. Ela não é enviada ao servidor e não pode ser recuperada. As chaves recebidas ficam no perfil local mesmo depois de sair.</small>
+<button class="primary" id="vaultSubmit">Receber modelos</button>
+</form><p id="vaultNotice" role="status"></p>
+</details>
 <button id="logout" class="link">Sair da conta</button></section></main>
 <main id="pairView" hidden><h1>Conecte ao seu PC</h1><p>Use o Tailscale nos dois aparelhos. No Dragon do celular, leia o QR ou digite o código.</p>
 <div id="badge"></div><img id="qr" hidden alt="Código de pareamento"><small id="duration"></small>

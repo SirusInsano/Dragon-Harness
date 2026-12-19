@@ -1,23 +1,35 @@
 # Dragon Harness
 
-## Dragon Harness 1.4 · agente local para Windows e macOS
+## Dragon Harness 1.4.1 · agente local para Windows e macOS
 
-[Windows x64](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/Dragon-Harness-Full-Windows-x64.zip) · [Mac Apple Silicon](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/Dragon-Harness-Full-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/Dragon-Harness-Full-Mac-Intel.zip) · [SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.0-preview.1/SHA256SUMS.txt)
+[Windows x64](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.1-preview.1/Dragon-Harness-Full-Windows-x64.zip) · [Mac Apple Silicon](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.1-preview.1/Dragon-Harness-Full-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.1-preview.1/Dragon-Harness-Full-Mac-Intel.zip) · [SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.4.1-preview.1/SHA256SUMS.txt)
 
 O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em cada computador. Você pode desligar o outro PC. A conexão com a internet continua necessária para serviços como os modelos em nuvem e a sincronização.
 
 ### Primeira abertura
 
 1. **Windows** — extraia o ZIP inteiro em uma pasta de caminho curto. Abra `Dragon Harness.exe` dentro da pasta. **Mac** — descompacte e mova `Dragon Harness.app` para Aplicativos.
-2. **Modelos** — abra Configurações → Modelos em cada máquina para configurar seus provedores. Há predefinições para SubQ e Milion. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
+2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. Há predefinições para SubQ e Milion. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
 3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
 4. **Somente para celular** — abra Aplicativo → Parear celular no computador que executará as tarefas. Com os aparelhos na mesma rede privada Tailscale, leia o QR pelo Dragon no Android. O acesso remoto às ferramentas requer que esse computador esteja ligado e com o Dragon aberto. Libere acesso completo apenas no seu celular.
 
 [Prévia Android com conta](https://github.com/SirusInsano/Dragon-Harness/releases/download/v1.3.0-preview.1/Dragon-Harness-Android.apk) · [Android estável](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk)
 
+### Sincronizar modelos entre computadores
+
+Em **Aplicativo → Conta e sincronização → Modelos e configurações**, entre com a mesma conta nos computadores. O cofre é opcional e independente do histórico.
+
+1. No computador já configurado, escolha **Criar cofre e enviar deste computador**. Crie uma senha exclusiva de pelo menos 16 caracteres. Guarde-a em lugar seguro. Confira a lista de provedores e confirme.
+2. No outro PC ou Mac, escolha **Receber do cofre**, digite a senha do cofre e confirme. Reabra o Dragon para aplicar os modelos recebidos. O computador de origem pode ficar desligado após o envio.
+3. Enquanto o Dragon estiver aberto, a origem envia as mudanças e os outros computadores verificam as atualizações a cada dois minutos. Use **Sincronizar modelos agora** para antecipar a verificação. Se houver alterações conflitantes ou um novo provedor, revise os valores. Use **Desativar neste computador** e reconecte no sentido desejado. **Substituir cofre** usa as configurações desta máquina como nova referência.
+
+O cofre usa criptografia local antes do envio. A senha do cofre não é recuperável. Ele leva a configuração de provedores HTTPS compatíveis com chaves salvas no Dragon (como Milion e SubQ), o modelo padrão, o esforço de raciocínio e preferências de interface. Confirme os domínios na caixa de diálogo. As chaves recebidas são gravadas no armazenamento de credenciais do perfil e podem ser usadas pelos programas com acesso a esse perfil. Sair, apagar o cofre ou remover um provedor na origem não revoga chaves nem apaga cópias locais. Para revogar uma chave, use o painel do provedor.
+
+Os logins Google/Antigravity, cookies, credenciais do sistema, chaves definidas apenas no ambiente, permissões, servidores MCP, arquivos e caminhos da máquina ficam fora do cofre. Faça a autorização do Antigravity em cada computador. O Android pareado usa os modelos do computador conectado.
+
 ### Dados e limites da prévia
 
-A sincronização leva o texto das conversas à conta. Chaves de IA, sessões de provedores, anexos, projetos, ferramentas externas e configurações da máquina ficam locais. Os textos no servidor não têm criptografia de ponta a ponta. Cópias baixadas permanecem no perfil local ao sair. O cadastro requer usuário de 4 a 31 caracteres e senha com pelo menos 12 caracteres. Ainda não há recuperação por e-mail.
+A sincronização leva o texto das conversas à conta. Sem o cofre, as chaves ficam no computador. Sessões de provedores, anexos, projetos, ferramentas externas e configurações da máquina ficam locais. Os textos no servidor não têm criptografia de ponta a ponta. Cópias baixadas permanecem no perfil local ao sair. O cadastro requer usuário de 4 a 31 caracteres e senha com pelo menos 12 caracteres. Ainda não há recuperação por e-mail.
 
 A distribuição inclui o agente e módulos do Dragon. A máquina virtual Linux de contas isoladas, servidores MCP externos e ferramentas pessoais de navegador e vídeo exigem configuração própria. Alguns recursos podem depender de executáveis e permissões do sistema. A prévia para desktop tem atualização manual.
 
