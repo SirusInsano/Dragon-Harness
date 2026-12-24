@@ -1,6 +1,6 @@
 # Dragon Harness
 
-## Baixar o Dragon Harness 1.5.2
+## Baixar o Dragon Harness 1.6.0
 
 | Sistema | Download |
 | --- | --- |
@@ -11,11 +11,11 @@
 
 [Notas da versão](https://github.com/SirusInsano/Dragon-Harness/releases/latest) · [Verificar SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/SHA256SUMS.txt)
 
-Windows e macOS executam o agente localmente. O Android controla um computador pareado com o Dragon aberto. Os downloads são distribuídos sem contas pessoais ou chaves de modelos. Este repositório também contém código de versões anteriores dos clientes.
+Windows e macOS executam o agente localmente. O Android controla um computador pareado com o Dragon aberto. Os downloads são distribuídos sem contas pessoais, históricos, modelos de chat pré-configurados ou chaves de modelos. Este repositório também contém código de versões anteriores dos clientes.
 
 **Atualização no computador** — Se você usa uma prévia anterior, baixe o ZIP uma vez. Mantenha o nome original da pasta Dragon Harness ou do aplicativo Dragon Harness.app em um local com permissão de escrita. Com a barra lateral expandida, o botão ao lado do perfil consulta novas versões automaticamente e permite verificar na hora. Confirme o download e saia do Dragon para aplicar a atualização. A pasta da versão anterior é preservada. O atualizador confere a assinatura do manifesto e o SHA-256 do pacote.
 
-**Antes de instalar** — O Mac usa assinatura ad hoc e ainda não tem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura. A inicialização foi verificada no Windows com um perfil vazio. Os pacotes de Mac foram verificados em arquivo, sem execução em hardware Apple.
+**Antes de instalar** — O Mac usa assinatura ad hoc e ainda não tem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura. A inicialização foi verificada no Windows com um perfil vazio. As assinaturas dos pacotes Intel e Apple Silicon foram verificadas com codesign no Mac. O teste funcional da primeira abertura foi feito no Windows.
 
 ## Agente para Windows e macOS
 
@@ -24,9 +24,9 @@ O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em 
 ### Primeira abertura
 
 1. **Windows** — extraia o ZIP inteiro em uma pasta de caminho curto. Abra `Dragon Harness.exe` dentro da pasta. **Mac** — descompacte e mova `Dragon Harness.app` para Aplicativos.
-2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. Há predefinições para SubQ e Milion. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
+2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. A versão começa sem modelos de chat pré-configurados. Selecione Adicionar provedor de modelo e escolha um provedor do catálogo ou uma API personalizada. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
 3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
-4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.5.2 já inclui o módulo de pareamento.
+4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.6.0 já inclui o módulo de pareamento.
 
 ### Sincronizar modelos entre computadores
 
@@ -46,7 +46,7 @@ A sincronização leva o texto das conversas à conta. Sem o cofre, as chaves fi
 
 A distribuição inclui o agente e módulos do Dragon. A máquina virtual Linux de contas isoladas, servidores MCP externos e ferramentas pessoais de navegador e vídeo exigem configuração própria. Alguns recursos podem depender de executáveis e permissões do sistema. Os recursos experimentais da versão de desenvolvimento podem não estar disponíveis nestes pacotes.
 
-## Android 1.5.2
+## Android 1.6.0
 
 O celular pode acessar o Dragon pela rede de casa ou por 4G/5G com a opção de acesso remoto ativada no PC. O computador executa as tarefas e mantém as sessões. Instale a atualização sobre o aplicativo existente para preservar os dados locais.
 
@@ -75,7 +75,7 @@ No menu **•••**, abra **Painel de agentes**, **Navegador do agente** ou **
 
 ## Conexão
 
-1. Deixe o computador ligado, com o Dragon Harness 1.5.2 aberto. A atualização do APK não altera o computador.
+1. Deixe o computador ligado, com o Dragon Harness 1.6.0 aberto. A atualização do APK não altera o computador.
 2. No PC, abra **Aplicativo → Parear celular**. Para usar o Wi-Fi, selecione uma rede local de confiança com máscara /24 e clique em **Aplicar rede**. Aguarde a ativação. Para usar a rede móvel com cloudflared instalado no computador, escolha **Ativar 4G/5G pela Cloudflare** e aguarde a indicação de acesso remoto.
 3. Se o aparelho já está pareado, abra o app atualizado. A reconexão usa a chave salva para localizar o novo endereço do PC. No primeiro uso, escolha **Gerar QR e código** no computador.
 4. Toque em **Ler QR do PC** no aplicativo Android ou escolha **Inserir código**. O QR é de uso único, vale por cinco minutos e deve ser mantido em segredo.
