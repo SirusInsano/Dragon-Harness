@@ -4,16 +4,26 @@
 
 | Sistema | Download |
 | --- | --- |
-| Windows x64 | [Dragon Harness para Windows](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Windows-x64.zip) |
-| macOS com chip Apple | [Mac Apple Silicon](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Apple-Silicon.zip) |
-| macOS com processador Intel | [Mac Intel](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Intel.zip) |
+| Windows x64 | [Instalar Windows (.exe)](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Setup-1.6.0.exe) |
+| macOS com chip Apple | [Instalar Mac Apple Silicon (.dmg)](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Mac-Apple-Silicon.dmg) |
+| macOS com processador Intel | [Instalar Mac Intel (.dmg)](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Mac-Intel.dmg) |
 | Android 9 ou superior | [APK para celular](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk) |
 
+<details>
+<summary>Versões ZIP portáteis (opcional)</summary>
+
+Esses ZIPs também são usados pelo atualizador automático. Não são necessários para instalar pela primeira vez.
+
+- [Windows portátil](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Windows-x64.zip)
+- [Mac Intel portátil](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Intel.zip)
+- [Mac Apple Silicon portátil](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Apple-Silicon.zip)
+
+</details>
 [Notas da versão](https://github.com/SirusInsano/Dragon-Harness/releases/latest) · [Verificar SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/SHA256SUMS.txt)
 
 Windows e macOS executam o agente localmente. O Android controla um computador pareado com o Dragon aberto. Os downloads são distribuídos sem contas pessoais, históricos, modelos de chat pré-configurados ou chaves de modelos. Este repositório também contém código de versões anteriores dos clientes.
 
-**Atualização no computador** — Se você usa uma prévia anterior, baixe o ZIP uma vez. Mantenha o nome original da pasta Dragon Harness ou do aplicativo Dragon Harness.app em um local com permissão de escrita. Com a barra lateral expandida, o botão ao lado do perfil consulta novas versões automaticamente e permite verificar na hora. Confirme o download e saia do Dragon para aplicar a atualização. A pasta da versão anterior é preservada. O atualizador confere a assinatura do manifesto e o SHA-256 do pacote.
+**Atualização no computador**: com a barra lateral expandida, o botão ao lado do perfil consulta novas versões. Confirme o download e saia do Dragon para aplicar. A atualização usa os ZIPs automaticamente; mantenha a pasta Dragon Harness. O atualizador confere a assinatura do manifesto e o SHA-256 do pacote.
 
 **Antes de instalar** — O Mac usa assinatura ad hoc e ainda não tem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura. A inicialização foi verificada no Windows com um perfil vazio. As assinaturas dos pacotes Intel e Apple Silicon foram verificadas com codesign no Mac. O teste funcional da primeira abertura foi feito no Windows.
 
@@ -23,7 +33,7 @@ O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em 
 
 ### Primeira abertura
 
-1. **Windows** — extraia o ZIP inteiro em uma pasta de caminho curto. Abra `Dragon Harness.exe` dentro da pasta. **Mac** — descompacte e mova `Dragon Harness.app` para Aplicativos.
+1. **Windows**: baixe e abra o instalador .exe. Escolha o disco e a pasta, avance e use o atalho Dragon Harness. **Mac**: abra o DMG e arraste Dragon Harness para Aplicativos.
 2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. A versão começa sem modelos de chat pré-configurados. Selecione Adicionar provedor de modelo e escolha um provedor do catálogo ou uma API personalizada. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
 3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
 4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.6.0 já inclui o módulo de pareamento.
