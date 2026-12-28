@@ -1,31 +1,22 @@
 # Dragon Harness
 
-## Baixar o Dragon Harness 1.6.0
+## Baixar o Dragon Harness 1.6.2
 
 | Sistema | Download |
 | --- | --- |
-| Windows x64 | [Instalar Windows (.exe)](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Setup-1.6.0.exe) |
-| macOS com chip Apple | [Instalar Mac Apple Silicon (.dmg)](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Mac-Apple-Silicon.dmg) |
-| macOS com processador Intel | [Instalar Mac Intel (.dmg)](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Mac-Intel.dmg) |
-| Android 9 ou superior | [APK para celular](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk) |
-
-<details>
-<summary>Versões ZIP portáteis (opcional)</summary>
-
-Esses ZIPs também são usados pelo atualizador automático. Não são necessários para instalar pela primeira vez.
-
-- [Windows portátil](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Windows-x64.zip)
-- [Mac Intel portátil](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Intel.zip)
-- [Mac Apple Silicon portátil](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Apple-Silicon.zip)
-
-</details>
+| Windows x64 | [Windows ZIP](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Windows-x64.zip) |
+| macOS com chip Apple | [Mac Apple Silicon ZIP](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Apple-Silicon.zip) |
+| macOS com processador Intel | [Mac Intel ZIP](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Full-Mac-Intel.zip) |
+| Android 9 ou superior | [APK 1.6.0 para celular](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/Dragon-Harness-Android.apk) |
 [Notas da versão](https://github.com/SirusInsano/Dragon-Harness/releases/latest) · [Verificar SHA-256](https://github.com/SirusInsano/Dragon-Harness/releases/latest/download/SHA256SUMS.txt)
 
 Windows e macOS executam o agente localmente. O Android controla um computador pareado com o Dragon aberto. Os downloads são distribuídos sem contas pessoais, históricos, modelos de chat pré-configurados ou chaves de modelos. Este repositório também contém código de versões anteriores dos clientes.
 
 **Atualização no computador**: com a barra lateral expandida, o botão ao lado do perfil consulta novas versões. Confirme o download e saia do Dragon para aplicar. A atualização usa os ZIPs automaticamente; mantenha a pasta Dragon Harness. O atualizador confere a assinatura do manifesto e o SHA-256 do pacote.
 
-**Antes de instalar** — O Mac usa assinatura ad hoc e ainda não tem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura. A inicialização foi verificada no Windows com um perfil vazio. As assinaturas dos pacotes Intel e Apple Silicon foram verificadas com codesign no Mac. O teste funcional da primeira abertura foi feito no Windows.
+**Antes de instalar** — O Mac usa assinatura ad hoc, sem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura. Testamos a abertura com perfil novo no Windows e em um Mac Intel. No Apple Silicon, verificamos a assinatura do pacote. A inicialização ainda pode passar de oito segundos. No Mac, um perfil existente pode pedir acesso às Chaves do sistema.
+
+**Dragon Live** — No menu de voz, use Live normal ou escolha Live avatar para configurar um retrato local. A versão de desktop vem sem personagem e sem o painel experimental Agentes.
 
 ## Agente para Windows e macOS
 
@@ -33,10 +24,10 @@ O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em 
 
 ### Primeira abertura
 
-1. **Windows**: baixe e abra o instalador .exe. Escolha o disco e a pasta, avance e use o atalho Dragon Harness. **Mac**: abra o DMG e arraste Dragon Harness para Aplicativos.
+1. No **Windows**, extraia o ZIP e abra Dragon Harness.exe dentro da pasta extraída. No **Mac**, descompacte e arraste Dragon Harness para Aplicativos. Se já instalou o programa, feche-o e substitua a pasta completa do aplicativo. Preserve a pasta de dados.
 2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. A versão começa sem modelos de chat pré-configurados. Selecione Adicionar provedor de modelo e escolha um provedor do catálogo ou uma API personalizada. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
 3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
-4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.6.0 já inclui o módulo de pareamento.
+4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.6.2 inclui o módulo de pareamento.
 
 ### Sincronizar modelos entre computadores
 
@@ -85,7 +76,7 @@ No menu **•••**, abra **Painel de agentes**, **Navegador do agente** ou **
 
 ## Conexão
 
-1. Deixe o computador ligado, com o Dragon Harness 1.6.0 aberto. A atualização do APK não altera o computador.
+1. Deixe o computador ligado, com o Dragon Harness 1.6.2 aberto. A atualização do APK não altera o computador.
 2. No PC, abra **Aplicativo → Parear celular**. Para usar o Wi-Fi, selecione uma rede local de confiança com máscara /24 e clique em **Aplicar rede**. Aguarde a ativação. Para usar a rede móvel com cloudflared instalado no computador, escolha **Ativar 4G/5G pela Cloudflare** e aguarde a indicação de acesso remoto.
 3. Se o aparelho já está pareado, abra o app atualizado. A reconexão usa a chave salva para localizar o novo endereço do PC. No primeiro uso, escolha **Gerar QR e código** no computador.
 4. Toque em **Ler QR do PC** no aplicativo Android ou escolha **Inserir código**. O QR é de uso único, vale por cinco minutos e deve ser mantido em segredo.
