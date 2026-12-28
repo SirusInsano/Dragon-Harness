@@ -1,6 +1,6 @@
 # Dragon Harness
 
-## Baixar o Dragon Harness 1.6.4
+## Baixar o Dragon Harness 1.6.5
 
 | Sistema | Download |
 | --- | --- |
@@ -12,7 +12,9 @@
 
 Windows e macOS executam o agente localmente. O Android controla um computador pareado com o Dragon aberto. Os downloads são distribuídos sem contas pessoais, históricos, modelos de chat pré-configurados ou chaves de modelos. Este repositório também contém código de versões anteriores dos clientes.
 
-**Atualização no computador**: com a barra lateral expandida, o botão ao lado do perfil consulta novas versões. Confirme o download e saia do Dragon para aplicar. A atualização usa os ZIPs automaticamente; mantenha a pasta Dragon Harness. O atualizador confere a assinatura do manifesto e o SHA-256 do pacote.
+**Atualização no computador** — A partir da 1.6.5, o Dragon consulta o GitHub e baixa novas versões automaticamente durante o uso. Ele confere a assinatura do manifesto e o SHA-256 do pacote. Quando o indicador ao lado do perfil mostrar que a atualização está pronta, saia do Dragon e abra de novo. Mantenha o nome original da pasta ou do aplicativo.
+
+**Mac com o aviso de versão de desenvolvimento** — As versões antigas com esse erro precisam de uma primeira atualização manual. Baixe o ZIP do seu Mac, saia com ⌘Q e substitua apenas o aplicativo em Aplicativos. Preserve a pasta de dados.
 
 **Antes de instalar** — O Mac usa assinatura ad hoc, sem notarização da Apple. O Windows não tem assinatura comercial. O sistema pode bloquear a abertura. Testamos a abertura com perfil novo no Windows e em um Mac Intel. No Apple Silicon, verificamos a assinatura do pacote. O Dragon abre diretamente no chat normal com a barra lateral e o histórico. O chat completo ainda pode levar mais de oito segundos. No Mac, um perfil existente pode pedir acesso às Chaves do sistema.
 
@@ -27,7 +29,7 @@ O agente, o histórico local, os projetos, o terminal e as ferramentas rodam em 
 1. No **Windows**, extraia o ZIP e abra Dragon Harness.exe dentro da pasta extraída. No **Mac**, descompacte e arraste Dragon Harness para Aplicativos. Se já instalou o programa, feche-o e substitua a pasta completa do aplicativo. Preserve a pasta de dados.
 2. **Modelos** — use o cofre descrito abaixo ou abra Configurações → Modelos para cadastrar provedores. A versão começa sem modelos de chat pré-configurados. Selecione Adicionar provedor de modelo e escolha um provedor do catálogo ou uma API personalizada. Para Antigravity, instale a CLI oficial `agy` na máquina e entre na sua conta. O catálogo depende do plano e das permissões de cada provedor.
 3. **Histórico opcional** — em Aplicativo → Conta e sincronização, entre com a mesma conta nos dois computadores e clique em **Ativar sincronização automática** em cada um. No computador que contém as conversas antigas, marque a opção de incluí-las para trazer o histórico anterior. Para abrir o mesmo projeto, leve os arquivos dele ao outro computador separadamente.
-4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.6.4 inclui o módulo de pareamento.
+4. **Celular** — abra [as instruções de conexão](#conexão). A versão 1.6.5 inclui o módulo de pareamento.
 
 ### Sincronizar modelos entre computadores
 
@@ -76,7 +78,7 @@ No menu **•••**, abra **Painel de agentes**, **Navegador do agente** ou **
 
 ## Conexão
 
-1. Deixe o computador ligado, com o Dragon Harness 1.6.4 aberto. A atualização do APK não altera o computador.
+1. Deixe o computador ligado, com o Dragon Harness 1.6.5 aberto. A atualização do APK não altera o computador.
 2. No PC, abra **Aplicativo → Parear celular**. Para usar o Wi-Fi, selecione uma rede local de confiança com máscara /24 e clique em **Aplicar rede**. Aguarde a ativação. Para usar a rede móvel com cloudflared instalado no computador, escolha **Ativar 4G/5G pela Cloudflare** e aguarde a indicação de acesso remoto.
 3. Se o aparelho já está pareado, abra o app atualizado. A reconexão usa a chave salva para localizar o novo endereço do PC. No primeiro uso, escolha **Gerar QR e código** no computador.
 4. Toque em **Ler QR do PC** no aplicativo Android ou escolha **Inserir código**. O QR é de uso único, vale por cinco minutos e deve ser mantido em segredo.
